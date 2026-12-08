@@ -1,0 +1,8 @@
+---
+import '../styles/global.css';
+import {loadTokens} from '../../../../packages/shared/load';
+const {title}=Astro.props as {title:string};
+const t=loadTokens();
+const css={...Object.fromEntries(Object.entries(t.colors).map(([k,v])=>['--'+k,v])), '--font':t.typography.family,'--container':t.layout.container+'px','--space':t.layout.sectionSpacing+'px','--radius':t.layout.radius+'px','--shadow':t.shadow};
+---
+<!doctype html><html lang="vi" style={css}><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex,nofollow,noarchive"/><title>{title}</title></head><body class:list={[{'review':process.env.FACTORY_REVIEW==='1'}]}><a class="skip" href="#main">Đến nội dung chính</a><slot/><script>if(new URLSearchParams(location.search).get('review')==='1')document.body.classList.add('review');</script></body></html>

@@ -1,0 +1,122 @@
+{
+  "schemaVersion": "1.0",
+  "client": "_example",
+  "variant": "a",
+  "preset": "corporate_clean",
+  "route": "/",
+  "title": "ABC Solutions — Website demo",
+  "sections": [
+    {
+      "id": "S1",
+      "type": "header",
+      "variant": "standard",
+      "props": {
+        "brand": "ABC Solutions",
+        "links": [
+          {
+            "label": "Trang chủ",
+            "href": "#S2"
+          },
+          {
+            "label": "Giới thiệu",
+            "href": "#S3"
+          },
+          {
+            "label": "Dịch vụ",
+            "href": "#S4"
+          }
+        ],
+        "cta": {
+          "label": "Liên hệ",
+          "href": "#S5"
+        }
+      }
+    },
+    {
+      "id": "S2",
+      "type": "hero",
+      "variant": "split-image",
+      "props": {
+        "eyebrow": "ĐỒNG HÀNH CÙNG DOANH NGHIỆP",
+        "title": "Giải pháp vững chắc cho tương lai.",
+        "description": "Chúng tôi kết hợp kinh nghiệm, công nghệ và sự tận tâm để giúp doanh nghiệp phát triển bền vững.",
+        "cta": {
+          "label": "Khám phá dịch vụ",
+          "href": "#S4"
+        },
+        "image": {
+          "src": "images/office.svg",
+          "alt": "Minh họa không gian làm việc"
+        }
+      }
+    },
+    {
+      "id": "S3",
+      "type": "about",
+      "variant": "image-left",
+      "props": {
+        "eyebrow": "VỀ CHÚNG TÔI",
+        "title": "Đối tác đáng tin cậy",
+        "description": "ABC Solutions là thương hiệu minh họa cho hệ thống tạo website demo. Chúng tôi hướng đến trải nghiệm rõ ràng, chuyên nghiệp và dễ sử dụng.",
+        "image": {
+          "src": "images/team.svg",
+          "alt": "Minh họa đội ngũ làm việc"
+        }
+      }
+    },
+    {
+      "id": "S4",
+      "type": "services",
+      "variant": "grid-3",
+      "props": {
+        "title": "Dịch vụ của chúng tôi",
+        "description": "Các giải pháp thiết kế phù hợp nhu cầu doanh nghiệp.",
+        "items": [
+          {
+            "title": "Tư vấn chiến lược",
+            "description": "Xác định mục tiêu và lộ trình phù hợp."
+          },
+          {
+            "title": "Giải pháp công nghệ",
+            "description": "Nâng cao hiệu quả và trải nghiệm."
+          },
+          {
+            "title": "Hỗ trợ vận hành",
+            "description": "Đồng hành trong quá trình triển khai."
+          }
+        ]
+      }
+    },
+    {
+      "id": "S5",
+      "type": "contact",
+      "variant": "information",
+      "props": {
+        "title": "Kết nối với chúng tôi",
+        "description": "Thông tin liên hệ dưới đây chỉ dùng để minh họa.",
+        "email": "demo@example.com",
+        "phone": "0900 000 000",
+        "address": "Địa chỉ minh họa, Việt Nam"
+      }
+    },
+    {
+      "id": "S6",
+      "type": "footer",
+      "variant": "compact",
+      "props": {
+        "brand": "ABC Solutions",
+        "copyright": "Website demo — dữ liệu minh họa.",
+        "links": [
+          {
+            "label": "Giới thiệu",
+            "href": "#S3"
+          },
+          {
+            "label": "Liên hệ",
+            "href": "#S5"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+export interface DeployRequest{client:string;variant:'a'|'b'|'c';buildDir:string;expiresAt?:string}export interface Deployment{url:string;revision:string}export interface Deployer{deploy(request:DeployRequest):Promise<Deployment>;remove(client:string,variant:'a'|'b'|'c'):Promise<void>}

@@ -1,0 +1,38 @@
+{
+  "name": "ai-website-factory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0 <25"
+  },
+  "scripts": {
+    "dev": "tsx scripts/run.ts dev",
+    "build": "tsx scripts/run.ts build",
+    "preview": "tsx scripts/run.ts preview",
+    "validate": "tsx scripts/run.ts validate",
+    "check": "astro check --root apps/renderer && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "story:prepare": "tsx scripts/run.ts stories",
+    "storybook": "npm run story:prepare && storybook dev -p 6006",
+    "build-storybook": "npm run story:prepare && storybook build -o storybook-static",
+    "thumbnails": "npm run story:prepare && tsx scripts/thumbnails.ts"
+  },
+  "dependencies": {
+    "astro": "^5.16.0",
+    "zod": "^3.25.0",
+    "tailwindcss": "^4.1.0",
+    "@tailwindcss/vite": "^4.1.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@playwright/test": "^1.56.0",
+    "@storybook/html-vite": "^8.6.14",
+    "storybook": "^8.6.14",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.8.3",
+    "vitest": "^3.2.0"
+  }
+}

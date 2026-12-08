@@ -1,0 +1,14 @@
+{
+  "title": "Dịch vụ",
+  "description": "Các dịch vụ phù hợp.",
+  "items": [
+    {
+      "title": "Tư vấn",
+      "description": "Phân tích và đề xuất."
+    },
+    {
+      "title": "Triển khai",
+      "description": "Đồng hành cùng doanh nghiệp."
+    }
+  ]
+}

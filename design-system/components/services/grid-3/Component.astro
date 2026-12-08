@@ -1,0 +1,6 @@
+---
+import type {Props} from './schema';
+import {url} from '../../../../apps/renderer/src/lib/assets';
+const p=Astro.props as Props;
+---
+<section class="section soft"><div class="shell"><h2>{p.title}</h2><p class="lead">{p.description}</p><div class="service-grid grid gap-5 md:grid-cols-3">{p.items.map((x,i)=><article class="service"><span class="number">{String(i+1).padStart(2,'0')}</span><h3>{x.title}</h3><p>{x.description}</p></article>)}</div></div></section>

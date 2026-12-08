@@ -1,0 +1,21 @@
+{
+  "defaultClient": "_example",
+  "defaultVariant": "a",
+  "qcThreshold": 80,
+  "schemaRetries": 2,
+  "repairRounds": 3,
+  "viewports": [
+    1440,
+    768,
+    390
+  ],
+  "deployment": {
+    "provider": "github-pages",
+    "enabled": false,
+    "ttlDays": 30
+  },
+  "crawler": {
+    "maxPages": 15,
+    "timeoutMs": 45000
+  }
+}

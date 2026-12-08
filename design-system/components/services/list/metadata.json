@@ -1,0 +1,7 @@
+{
+  "type": "services",
+  "variant": "list",
+  "story": "services-list",
+  "thumbnail": "services-list.png",
+  "schemaVersion": "1.0"
+}

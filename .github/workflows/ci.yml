@@ -1,0 +1,38 @@
+name: GD1 CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm run check
+      - run: npm test
+      - run: npm run validate
+      - run: npm run build -- --client _example --variant a
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm run build-storybook
+      - run: npm run thumbnails
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gd1-results
+          path: |
+            package-lock.json
+            clients/_example/builds/a/
+            clients/_example/reports/
+            test-results/
+            playwright-report/
+            storybook-static/
+            design-system/thumbnails/*.png
+          if-no-files-found: warn

@@ -1,0 +1,10 @@
+import {z} from 'zod';
+export const slug=z.string().regex(/^(?:_example|[a-z0-9]+(?:-[a-z0-9]+)*)$/).max(64);
+export const variantId=z.enum(['a','b','c']);
+export const sectionId=z.string().regex(/^S[1-9][0-9]*$/);
+export const plain=(max:number)=>z.string().trim().min(1).max(max).refine(v=>!/[<>]/.test(v),'Plain text only; HTML not allowed');
+export const asset=z.string().regex(/^images\/[a-zA-Z0-9_-]+\.(svg|png|webp|jpg|jpeg)$/);
+export const href=z.string().max(250).refine(v=>/^#[A-Za-z][A-Za-z0-9_-]*$/.test(v)||/^\/(?!\/)[a-zA-Z0-9/_-]*$/.test(v)||/^https:\/\/[^\s<>]+$/.test(v),'Invalid or unsafe link');
+export const link=z.object({label:plain(60),href}).strict();
+export const image=z.object({src:asset,alt:plain(180)}).strict();
+export const color=z.string().regex(/^#[0-9A-Fa-f]{6}$/);

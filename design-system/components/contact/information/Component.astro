@@ -1,0 +1,6 @@
+---
+import type {Props} from './schema';
+import {url} from '../../../../apps/renderer/src/lib/assets';
+const p=Astro.props as Props;
+---
+<section class="section"><div class="shell split"><div><h2>{p.title}</h2><p class="lead">{p.description}</p></div><address class="service contact"><p><strong>Email:</strong> <a href={'mailto:'+p.email}>{p.email}</a></p><p><strong>Điện thoại:</strong> <a href={'tel:'+p.phone.replace(/[^+0-9]/g,'')}>{p.phone}</a></p><p><strong>Địa chỉ:</strong> {p.address}</p></address></div></section>

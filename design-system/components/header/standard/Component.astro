@@ -1,0 +1,6 @@
+---
+import type {Props} from './schema';
+import {url} from '../../../../apps/renderer/src/lib/assets';
+const p=Astro.props as Props;
+---
+<header class="shell header"><a class="brand" href={url('#S2')}>{p.brand}<span>.</span></a><nav aria-label="Điều hướng chính" class="nav">{p.links.map(x=><a href={url(x.href)}>{x.label}</a>)}</nav><a class="button button-small" href={url(p.cta.href)}>{p.cta.label}</a></header>

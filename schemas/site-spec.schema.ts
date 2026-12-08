@@ -1,0 +1,2 @@
+import {z} from 'zod';import {brandSchema} from './brand.schema';
+export const siteSpecSchema=z.object({schemaVersion:z.literal('1.0'),industry:z.string(),tone:z.string(),brand:brandSchema,pages:z.array(z.object({route:z.string(),title:z.string(),content:z.string(),sections:z.array(z.object({sourceId:z.string(),type:z.string(),confidence:z.number().min(0).max(1)}).strict())}).strict())}).strict();

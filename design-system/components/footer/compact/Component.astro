@@ -1,0 +1,6 @@
+---
+import type {Props} from './schema';
+import {url} from '../../../../apps/renderer/src/lib/assets';
+const p=Astro.props as Props;
+---
+<footer class="footer"><div class="shell footer-inner"><div><strong>{p.brand}</strong><p>{p.copyright}</p></div><nav aria-label="Điều hướng cuối trang">{p.links.map(x=><a href={url(x.href)}>{x.label}</a>)}</nav></div></footer>

@@ -1,0 +1,7 @@
+{
+  "type": "hero",
+  "variant": "centered",
+  "story": "hero-centered",
+  "thumbnail": "hero-centered.png",
+  "schemaVersion": "1.0"
+}

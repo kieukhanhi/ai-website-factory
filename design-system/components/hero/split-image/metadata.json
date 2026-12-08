@@ -1,0 +1,7 @@
+{
+  "type": "hero",
+  "variant": "split-image",
+  "story": "hero-split-image",
+  "thumbnail": "hero-split-image.png",
+  "schemaVersion": "1.0"
+}

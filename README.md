@@ -1,3 +1,30 @@
-# AI Website Factory
+# AI Website Factory — GĐ1 v0.1.0
 
-GĐ1 — Khung xương renderer Astro từ JSON. Chưa có AI, crawler hoặc deploy production.
+Fresh GitHub implementation of the approved GĐ1: JSON → Zod validation → fixed Astro section registry → static site. No LLM calls, crawler, QC engine or deployment yet. Only synthetic fixture data is included. GitHub Pages is planned for GĐ4 behind Deployer.
+
+## Windows / Linux
+
+Install Node 22.12+ and Git.
+```
+npm install
+npm run validate
+npm run dev
+```
+Open http://127.0.0.1:4321/ (review: /?review=1).
+
+Edit clients/_example/variants/a/page.json; restart dev if needed. Change S2 title; switch hero split-image to centered and remove image; switch services grid-3 to list; reorder sections without changing IDs. Wrong variants/props are rejected. To replace type, choose a registered variant and its matching props.
+
+```
+npm run build -- --client _example --variant a
+npm run preview
+npm run check
+npm test
+npx playwright install chromium
+npm run test:e2e
+npm run storybook
+npm run thumbnails
+```
+Storybook at http://localhost:6006, uses iframe of actual Astro component renders; no second template system. Build output clients/_example/builds/a/. Log clients/_example/reports/factory.log. CI runs checks and uploads artifacts; GĐ1 not accepted until checks and user review.
+
+## Scope / design decisions
+One root npm package, modular directories; npm Workspaces deferred pending approval. Six section types, eight variants. corporate_clean token preset with Vietnamese font fallback; images are synthetic SVG. Noindex default (not an access control). No real client data in public GitHub repo. Data schemas for later phases are provisional. Assets currently restricted to renderer fixture images; T1 will implement client-local asset storage. No production hosting changes. Do not proceed to GĐ2 until acceptance.

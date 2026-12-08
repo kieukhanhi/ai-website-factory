@@ -1,0 +1,6 @@
+---
+import type {Props} from './schema';
+import {url} from '../../../../apps/renderer/src/lib/assets';
+const p=Astro.props as Props;
+---
+<section class="section soft"><div class="shell centered hero"><p class="eyebrow">{p.eyebrow}</p><h1>{p.title}</h1><p class="lead">{p.description}</p><a class="button" href={url(p.cta.href)}>{p.cta.label}</a></div></section>

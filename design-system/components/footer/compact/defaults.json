@@ -1,0 +1,14 @@
+{
+  "brand": "ABC Solutions",
+  "copyright": "Website demo — dữ liệu minh họa.",
+  "links": [
+    {
+      "label": "Giới thiệu",
+      "href": "#S3"
+    },
+    {
+      "label": "Liên hệ",
+      "href": "#S5"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": 30,
+  "typography": 25,
+  "components": 20,
+  "content": 15,
+  "responsive": 10,
+  "threshold": 80
+}

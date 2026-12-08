@@ -1,0 +1,21 @@
+{
+  "brand": "ABC Solutions",
+  "links": [
+    {
+      "label": "Trang chủ",
+      "href": "#S2"
+    },
+    {
+      "label": "Giới thiệu",
+      "href": "#S3"
+    },
+    {
+      "label": "Dịch vụ",
+      "href": "#S4"
+    }
+  ],
+  "cta": {
+    "label": "Liên hệ",
+    "href": "#S5"
+  }
+}

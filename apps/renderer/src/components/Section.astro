@@ -1,0 +1,22 @@
+---
+import type {Section} from '../../../../schemas/page.schema';
+import C0 from '../../../../design-system/components/header/standard/Component.astro';
+import C1 from '../../../../design-system/components/hero/split-image/Component.astro';
+import C2 from '../../../../design-system/components/hero/centered/Component.astro';
+import C3 from '../../../../design-system/components/about/image-left/Component.astro';
+import C4 from '../../../../design-system/components/services/grid-3/Component.astro';
+import C5 from '../../../../design-system/components/services/list/Component.astro';
+import C6 from '../../../../design-system/components/contact/information/Component.astro';
+import C7 from '../../../../design-system/components/footer/compact/Component.astro';
+const {section:s}=Astro.props as {section:Section};
+---
+<div id={s.id} data-section={s.type} data-variant={s.variant} class="section-wrap"><span class="review-label" aria-hidden="true">{s.id}</span>
+{s.type==='header' && s.variant==='standard' && <C0 {...s.props}/>}
+{s.type==='hero' && s.variant==='split-image' && <C1 {...s.props}/>}
+{s.type==='hero' && s.variant==='centered' && <C2 {...s.props}/>}
+{s.type==='about' && s.variant==='image-left' && <C3 {...s.props}/>}
+{s.type==='services' && s.variant==='grid-3' && <C4 {...s.props}/>}
+{s.type==='services' && s.variant==='list' && <C5 {...s.props}/>}
+{s.type==='contact' && s.variant==='information' && <C6 {...s.props}/>}
+{s.type==='footer' && s.variant==='compact' && <C7 {...s.props}/>}
+</div>

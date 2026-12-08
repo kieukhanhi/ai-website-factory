@@ -1,0 +1,6 @@
+---
+import Base from '../../layouts/Base.astro';import Section from '../../components/Section.astro';import {registry} from '../../../../../design-system/registry';import {sectionSchema} from '../../../../../schemas/page.schema';
+export function getStaticPaths(){return process.env.FACTORY_STORIES==='1'?registry.map(r=>({params:{id:r.id},props:{section:sectionSchema.parse({id:'S1',type:r.type,variant:r.variant,props:r.defaults})}})):[];}
+const {section}=Astro.props;
+---
+<Base title={section.type+' / '+section.variant}><main id="main"><Section section={section}/></main></Base>

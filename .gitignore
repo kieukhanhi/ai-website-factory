@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+!.env.example
+**/.astro/
+dist/
+.storybook-preview/
+storybook-static/
+playwright-report/
+test-results/
+clients/*
+!clients/_example/
+clients/_example/builds/
+clients/_example/reports/
+clients/_example/history/
+design-system/thumbnails/*.png

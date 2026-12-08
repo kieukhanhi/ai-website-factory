@@ -1,0 +1,6 @@
+---
+import type {Props} from './schema';
+import {url} from '../../../../apps/renderer/src/lib/assets';
+const p=Astro.props as Props;
+---
+<section class="section"><div class="shell split"><img class="visual" src={url(p.image.src)} alt={p.image.alt} width="720" height="500" loading="lazy"/><div><p class="eyebrow">{p.eyebrow}</p><h2>{p.title}</h2><p class="lead">{p.description}</p></div></div></section>
