@@ -16,7 +16,7 @@ try{
  if(cmd==='preview'&&!existsSync(target))throw Error('Build first');
  const args=[resolve(root,'node_modules/astro/astro.js'),cmd==='stories'?'build':cmd,'--root',resolve(root,'apps/renderer')];
  if(cmd==='dev'||cmd==='preview')args.push('--host','127.0.0.1','--port',port);
- const result=spawnSync(process.execPath,args,{cwd:root,stdio:'inherit',env:{...process.env,FACTORY_CLIENT:client,FACTORY_VARIANT:variant,FACTORY_OUT_DIR:out,FACTORY_BASE:cmd==='stories'?'/factory-preview/':base,FACTORY_STORIES:cmd==='stories'?'1':'0',FACTORY_REVIEW:values.review?'1':process.env.FACTORY_REVIEW||'0'}});
+ const result=spawnSync(process.execPath,args,{cwd:root,stdio:'inherit',env:{...process.env,FACTORY_ROOT:root,FACTORY_CLIENT:client,FACTORY_VARIANT:variant,FACTORY_OUT_DIR:out,FACTORY_BASE:cmd==='stories'?'/factory-preview/':base,FACTORY_STORIES:cmd==='stories'?'1':'0',FACTORY_REVIEW:values.review?'1':process.env.FACTORY_REVIEW||'0'}});
  if(result.error||result.status!==0){if(isBuild)rmSync(out,{force:true,recursive:true});throw result.error||Error('Astro exited '+result.status);}
  if(isBuild){mkdirSync(resolve(target,'..'),{recursive:true});const backup=target+'.backup-'+process.pid;if(existsSync(target))renameSync(target,backup);try{renameSync(out,target)}catch(e){if(existsSync(backup))renameSync(backup,target);throw e}rmSync(backup,{force:true,recursive:true});console.log('Output: '+target);}
  log('success',{cmd});
