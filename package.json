@@ -17,7 +17,8 @@
     "story:prepare": "tsx scripts/run.ts stories",
     "storybook": "npm run story:prepare && storybook dev -p 6006",
     "build-storybook": "npm run story:prepare && storybook build -o storybook-static",
-    "thumbnails": "npm run story:prepare && tsx scripts/thumbnails.ts"
+    "thumbnails": "npm run story:prepare && tsx scripts/thumbnails.ts",
+    "test:render": "tsx scripts/check-json-render.ts"
   },
   "dependencies": {
     "astro": "^5.16.0",
