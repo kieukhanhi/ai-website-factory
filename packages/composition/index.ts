@@ -1,3 +1,4 @@
+import {sectionImages} from '../../schemas/section-images';
 import {readFile,mkdir,writeFile,cp,copyFile} from 'node:fs/promises';import {join} from 'node:path';import {z} from 'zod';
 import {registry} from '../../design-system/registry';import {pageSchema,type Page} from '../../schemas/page.schema';import {presetSchema,type Preset} from '../../schemas/preset.schema';import {planSchema,matchSchema} from '../../schemas/composition.schema';import type {SiteSpec} from '../../schemas/site-spec.schema';import type {Manifest} from '../../schemas/ingestion.schema';import type {LLM} from '../llm';import type {LlmConfig} from '../llm/config';import {prompt} from '../llm/prompts';import {safeFile,visionImage} from '../analysis';
 import rules from '../../config/variant-rules.json';import defaultRecipe from '../../config/industry-recipes/default.json';import medical from '../../config/industry-recipes/medical.json';import restaurant from '../../config/industry-recipes/restaurant.json';import technology from '../../config/industry-recipes/technology.json';
@@ -31,8 +32,8 @@ export async function compose(root:string,dir:string,stage:string,client:string,
  const seen=new Set<string>();const sectionIds=new Set(plan.sections.map(x=>x.section.id));const add=(message:string)=>ctx.addIssue({code:z.ZodIssueCode.custom,message});
  if(sectionIds.size!==plan.sections.length)add('Duplicate section ID');
  for(const item of plan.sections){const s=item.section;if(spec.inputType==='image'&&item.sourceIds.length>1)add('One output section per screenshot source');for(const id of item.sourceIds){if(!allowed.has(id)||seen.has(id))add('Unknown or duplicate source ID '+id);seen.add(id);const rule=forced.find(f=>f.sourceId===id);if(rule&&('componentId' in rule?rule.componentId!==s.type+'-'+s.variant:rule.type!==s.type))add('Source match mismatch '+id);}
- if('image' in s.props&&!allowedImages.includes(s.props.image.src))add('Unknown image path');
- if(spec.inputType==='url'&&s.type==='hero'){const expected=candidates.length?rules.hero.withImage:rules.hero.withoutImage;if(s.variant!==expected)add('Hero variant rule: '+expected);}
+ for(const ref of sectionImages(s))if(!allowedImages.includes(ref.image.src))add('Unknown image path: '+ref.path);
+ if(spec.inputType==='url'&&s.type==='hero'){const expected=candidates.length?rules.hero.withImage:rules.hero.withoutImage;if(s.variant==='slider'){const eligible=new Set(candidates.map(a=>'images/'+a.id+'.webp')),refs=sectionImages(s);if(refs.length<rules.hero.sliderMinImages||new Set(refs.map(r=>r.image.src)).size!==refs.length||refs.some(r=>!eligible.has(r.image.src)))add('Slider needs at least two distinct real wide images');}else if(s.variant!==expected)add('Hero variant rule: '+expected);}
  if(spec.inputType==='url'&&s.type==='services'){const expected=s.props.items.length<=rules.services.listAtOrBelow?'list':rules.services.otherwise;if(s.variant!==expected)add('Services variant rule: '+expected);}
  const props=s.props;for(const link of [...('links' in props?props.links:[]),...('cta' in props?[props.cta]:[])])if(!allowedRoutes.includes(link.href)&&!(link.href.startsWith('#')&&sectionIds.has(link.href.slice(1))))add('Link not in allowlist');
  }if(seen.size!==allowed.size)add('Every source section must be represented exactly once');
@@ -44,13 +45,13 @@ export async function compose(root:string,dir:string,stage:string,client:string,
  const realText=normalized(p.content);
  const sections=plan.sections.map(item=>{const s=structuredClone(item.section),old=s.id;s.id=idMap.get(old)!;const props=s.props;
  const links=[...('links' in props?props.links:[]),...('cta' in props?[props.cta]:[])];for(const link of links){if(link.href.startsWith('#'))link.href='#'+idMap.get(link.href.slice(1))!;}
- const values=Object.entries(props).filter(([k])=>!['image','links','cta'].includes(k)).flatMap(([,v])=>typeof v==='string'?[v]:Array.isArray(v)?v.flatMap(x=>Object.values(x).filter(y=>typeof y==='string') as string[]):[]);
- const unverified=spec.inputType==='image'||!item.sourceIds.length||values.some(x=>!realText.includes(normalized(x)))||('image' in props&&!assetMap.has(props.image.src));
+ const values=Object.entries(props).filter(([k])=>!['image','logo','links','cta','imageFit'].includes(k)).flatMap(([,v])=>typeof v==='string'?[v]:Array.isArray(v)?v.flatMap(x=>Object.values(x).filter(y=>typeof y==='string') as string[]):[]);
+ const unverified=spec.inputType==='image'||!item.sourceIds.length||values.some(x=>!realText.includes(normalized(x)))||sectionImages(s).some(r=>!assetMap.has(r.image.src));
  if(s.needsClientConfirm||unverified){s.needsClientConfirm=true;flags.push({variant,route:p.route,sectionId:s.id,sourceIds:item.sourceIds,kind:'needsClientConfirm'});}
  for(const id of item.sourceIds){const miss=forced.find(x=>x.sourceId===id)?.missing;if(miss)flags.push({variant,route:p.route,sectionId:s.id,sourceIds:[id],kind:'missingComponent'});else matched++;}
  return s;});
  const page:Page=pageSchema.parse({schemaVersion:'1.0',client,variant,preset,route:p.route,title:plan.title,sections});
- for(const s of page.sections)if('image' in s.props){const a=assetMap.get(s.props.image.src);if(a){await mkdir(join(out,'public/images'),{recursive:true});await copyFile(await safeFile(dir,a.file),join(out,'public',s.props.image.src));}}
+ for(const s of page.sections)for(const {image} of sectionImages(s)){const a=assetMap.get(image.src);if(a){await mkdir(join(out,'public/images'),{recursive:true});await copyFile(await safeFile(dir,a.file),join(out,'public',image.src));}}
  await writeFile(join(out,p.route==='/'?'page.json':'pages/'+p.sourceId+'.json'),JSON.stringify(page,null,2));
  }
  summary.push({variant,preset,pages:spec.pages.length,sourceSections:total,matchedSections:matched,matchPercent:total?Math.round(matched/total*10000)/100:null});

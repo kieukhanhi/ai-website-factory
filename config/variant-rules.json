@@ -2,7 +2,8 @@
   "hero": {
     "withoutImage": "centered",
     "withImage": "split-image",
-    "minImageWidth": 400
+    "minImageWidth": 400,
+    "sliderMinImages": 2
   },
   "services": {
     "listAtOrBelow": 2,
@@ -17,7 +18,6 @@
     "faq": "services",
     "news": "services",
     "cta": "hero",
-    "products": "services",
     "unknown": "about"
   }
 }

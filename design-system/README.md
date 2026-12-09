@@ -1,2 +1,2 @@
-# design-system
-See root README. GĐ1 module; only implemented functions are active.
+# Design system
+7 section types / 10 variants. Fixed Astro components and strict Zod props. Header/footer optional logo; hero split image optional contain; centered optional banner; hero slider uses native scroll-snap, 2–12 images, no autoplay; services optional per-item images; products grid requires image per item. Existing recipe JSON without new optional fields remains schema-compatible. New components have Storybook stories and generated thumbnails. Asset paths local only. Brand library choices wired in 8.4, not this step.

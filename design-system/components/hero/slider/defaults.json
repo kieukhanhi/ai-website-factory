@@ -1,0 +1,25 @@
+{
+  "eyebrow": "THƯƠNG HIỆU CỦA BẠN",
+  "title": "Khám phá doanh nghiệp",
+  "description": "Hình ảnh giới thiệu và các hoạt động nổi bật.",
+  "cta": {
+    "label": "Tìm hiểu thêm",
+    "href": "#S1"
+  },
+  "slides": [
+    {
+      "image": {
+        "src": "images/office.svg",
+        "alt": "Ảnh minh họa doanh nghiệp"
+      },
+      "caption": "Không gian làm việc"
+    },
+    {
+      "image": {
+        "src": "images/team.svg",
+        "alt": "Ảnh minh họa đội ngũ"
+      },
+      "caption": "Đội ngũ"
+    }
+  ]
+}

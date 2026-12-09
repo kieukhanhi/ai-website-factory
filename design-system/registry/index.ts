@@ -14,6 +14,10 @@ import {propsSchema as s6} from '../components/contact/information/schema';
 import d6 from '../components/contact/information/defaults.json';
 import {propsSchema as s7} from '../components/footer/compact/schema';
 import d7 from '../components/footer/compact/defaults.json';
+import {propsSchema as s8} from '../components/hero/slider/schema';
+import d8 from '../components/hero/slider/defaults.json';
+import {propsSchema as s9} from '../components/products/grid/schema';
+import d9 from '../components/products/grid/defaults.json';
 export const registry=[{type:'header',variant:'standard',id:'header-standard',schema:s0,defaults:d0},
 {type:'hero',variant:'split-image',id:'hero-split-image',schema:s1,defaults:d1},
 {type:'hero',variant:'centered',id:'hero-centered',schema:s2,defaults:d2},
@@ -21,4 +25,6 @@ export const registry=[{type:'header',variant:'standard',id:'header-standard',sc
 {type:'services',variant:'grid-3',id:'services-grid-3',schema:s4,defaults:d4},
 {type:'services',variant:'list',id:'services-list',schema:s5,defaults:d5},
 {type:'contact',variant:'information',id:'contact-information',schema:s6,defaults:d6},
-{type:'footer',variant:'compact',id:'footer-compact',schema:s7,defaults:d7}] as const;
+{type:'footer',variant:'compact',id:'footer-compact',schema:s7,defaults:d7},
+{type:'hero',variant:'slider',id:'hero-slider',schema:s8,defaults:d8},
+{type:'products',variant:'grid',id:'products-grid',schema:s9,defaults:d9}] as const;

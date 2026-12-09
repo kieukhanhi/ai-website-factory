@@ -5,7 +5,7 @@ it('valid fixture, six sections',()=>expect(fixture().sections).toHaveLength(6))
 it('preset',()=>expect(loadTokens().id).toBe('corporate_clean'));
 it('rubric',()=>expect(rubricSchema.parse(rubric).threshold).toBe(80));
 it('all variant defaults',()=>{for(const r of registry)expect(r.schema.safeParse(r.defaults).success).toBe(true)});
-it('eight registered variants',()=>expect(registry).toHaveLength(8));
+it('ten registered variants',()=>expect(registry).toHaveLength(10));
 it('invalid variant',()=>{const p=fixture();expect(pageSchema.safeParse({...p,sections:[{...p.sections[0],variant:'unknown'}]}).success).toBe(false)});
 it('duplicate id',()=>{const p=fixture();expect(pageSchema.safeParse({...p,sections:[p.sections[0],p.sections[0]]}).success).toBe(false)});
 it('unknown extra keys',()=>expect(pageSchema.safeParse({...fixture(),css:'body{}'}).success).toBe(false));

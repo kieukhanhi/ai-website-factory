@@ -1,0 +1,22 @@
+{
+  "title": "Sản phẩm nổi bật",
+  "description": "Khám phá các sản phẩm của doanh nghiệp.",
+  "items": [
+    {
+      "title": "Sản phẩm mẫu 1",
+      "description": "Thông tin chờ xác nhận.",
+      "image": {
+        "src": "images/office.svg",
+        "alt": "Ảnh minh họa doanh nghiệp"
+      }
+    },
+    {
+      "title": "Sản phẩm mẫu 2",
+      "description": "Thông tin chờ xác nhận.",
+      "image": {
+        "src": "images/team.svg",
+        "alt": "Ảnh minh họa đội ngũ"
+      }
+    }
+  ]
+}
