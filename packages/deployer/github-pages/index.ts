@@ -29,7 +29,7 @@ export class GitHubPagesDeployer implements Deployer{
  try{committed=unchanged?snap.head:await this.store.commit(snap,remote,stale,'Publish '+c+'/'+v+' '+rev.slice(0,12));break;}catch(e){if(!(e instanceof Conflict)||i===this.cfg.conflictRetries)throw e;}
  }
  if(!expected||!committed)throw Error('Deployment commit missing');if(!await this.wait(url,expected,sha256(files.get('index.html')!)))throw new PendingPublication(url,rev,committed);
- return {url,revision:rev};
+ return {url,revision:rev,expiresAt:expected.expiresAt};
  }
  async remove(client:string,variant:'a'|'b'|'c'){await this.removeOwned(client,variant,false);}
  private async removeOwned(client:string,variant:'a'|'b'|'c',expiredOnly:boolean){

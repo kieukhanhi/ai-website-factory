@@ -44,3 +44,6 @@ Separate public demo repository required. See docs/GD4-acceptance.md. `npm run h
 
 ## ChatGPT Bridge — Bước 6
 Dashboard QC & JSON Patch on each manual variant; local measurement, ZIP review exchange and section-scoped trial repair. Read docs/CHATGPT-BRIDGE-STEP6.md. No OpenAI API or public deploy.
+
+## ChatGPT Bridge — Bước 7
+Publish from QC dialog only when current build passes QC and user confirms. Set FACTORY_GITHUB_TOKEN and FACTORY_DEMO_REPO in .env, restart admin. Stable GitHub Pages URL; noindex; TTL inherited from GĐ4. See docs/CHATGPT-BRIDGE-STEP7.md. No OpenAI API.

@@ -37,7 +37,8 @@
     "chatgpt:build": "tsx scripts/chatgpt-build.ts",
     "test:manual-build": "vitest run --config vitest.manual-build.config.ts",
     "test:operator": "vitest run --config vitest.operator.config.ts",
-    "test:manual-qc": "vitest run --config vitest.manual-qc.config.ts"
+    "test:manual-qc": "vitest run --config vitest.manual-qc.config.ts",
+    "test:manual-publish": "vitest run --config vitest.manual-publish.config.ts"
   },
   "dependencies": {
     "astro": "^5.16.0",
