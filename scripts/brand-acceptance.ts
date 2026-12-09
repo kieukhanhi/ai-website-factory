@@ -70,6 +70,7 @@ try{
  const title=clean(m.pages[0].title,100,t.name),brandName=clean(t.name,60);
  const available=ctx.brand.forPage(p.sourceId).assets,real=available.filter(a=>a.category!=='logo'&&a.category!=='icon'&&!banners.includes(a.id)).sort((a,b)=>b.width*b.height-a.width*a.height);
  const candidate=(i:number)=>{const a=real[i%Math.max(1,real.length)]??available.find(a=>a.category!=='logo'&&a.category!=='icon');return pic(a?.src??'images/office.svg',a?.alt||'Image for source section — confirm context');};
+ const heroCandidate=available.find(a=>a.width>=400&&a.category!=='logo'&&a.category!=='icon'&&a.placement!=='metadata'&&a.placement!=='article');
  const logo=logoId?pic('images/'+logoId+'.webp',brandName+' logo'):undefined;
  const link={label:'Home',href:'/'};
  const texts=(ids:string[],max:number)=>clean(ids.map(id=>byId.get(id)?.text||'').join(' '),max);
@@ -85,7 +86,7 @@ try{
  const hero=(ids:string[],kind?:string,selected=true)=>{const props={eyebrow:brandName,title:ref?'Design for everyday life':heading(ids,title),description:ref?'A thoughtful space for your ideas.':texts(ids,280),cta:{label:'Explore',href:'/'}};
  if(selected&&banners.length>1)add('hero-slider',ids,{...props,slides:banners.map(id=>({image:pic('images/'+id+'.webp','Selected source banner')}))});
  else if(selected&&banners.length===1){const image=pic('images/'+banners[0]+'.webp','Selected source banner');add(variant==='b'?'hero-split-image':'hero-centered',ids,{...props,image,...(variant==='b'?{imageFit:'contain'}:{})});}
- else{const c=kind??('hero-'+ctx.brand.forPage(p.sourceId).heroExpected);if(c==='hero-slider')add(c,ids,{...props,slides:[{image:candidate(0)},{image:candidate(1)}]});else add(c,ids,{...props,...(c==='hero-split-image'?{image:candidate(0),imageFit:'contain'}:{})});}};
+ else{const c=kind??('hero-'+ctx.brand.forPage(p.sourceId).heroExpected);if(c==='hero-slider')add(c,ids,{...props,slides:[{image:candidate(0)},{image:candidate(1)}]});else add(c,ids,{...props,...(c==='hero-split-image'?{image:heroCandidate?pic(heroCandidate.src,heroCandidate.alt||'Hero illustration'):candidate(0),imageFit:'contain'}:{})});}};
  const block=(c:string,ids:string[],i:number)=>{const text=ref?'Sample layout; content needs confirmation.':texts(ids,650),name=ref?'Our studio':heading(ids,'Source section '+(i+1)),image=candidate(i);
  if(c==='header-standard')header(ids);else if(c==='footer-compact')footer(ids);else if(c.startsWith('hero-'))hero(ids,c,false);
  else if(c.startsWith('services-'))add(c,ids,{title:name,description:clean(text,240),items:[{title:clean(name,80),description:clean(text,260),image}]});

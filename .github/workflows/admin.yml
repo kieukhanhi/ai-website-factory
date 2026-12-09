@@ -51,6 +51,7 @@ jobs:
             test-results/manual-qc-*.png
             test-results/manual-publish-*.png
             test-results/brand-assets-fixture.json
+            test-results/banner-context-fixture.json
             test-results/brand-logo-fixture.webp
             test-results/brand-library-*.png
             test-results/brand-components-*.png

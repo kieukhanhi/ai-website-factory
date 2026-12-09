@@ -31,7 +31,7 @@ async function context(root:string,client:string){
  for(const p of manifest.pages){for(const id of p.assetIds){const item=assets.get(id);if(item&&!item.pages.includes(p.id))item.pages.push(p.id);}
  for(const o of p.assetObservations??[]){if(o.status==='skipped'&&(o.role==='logo'||o.role==='banner')&&skipped.length<100)skipped.push({pageId:p.id,role:o.role,source:displaySource(o.source),reason:o.reason??'Không tải được'});
  const item=o.assetId?assets.get(o.assetId):undefined;if(!item||o.status!=='captured')continue;const cat:AssetCategory=o.role==='image'?'other':o.role;if(priority[cat]>priority[item.category])item.category=cat;if(o.alt&&!item.alt)item.alt=o.alt;
- const placement=o.placement??(o.kind==='metadata'?'metadata':undefined);
+ const placement=manifest.engineVersion==='0.2.3'?(o.placement??(o.kind==='metadata'?'metadata':undefined)):undefined;
  const rank=(value:AssetObservation['placement'])=>value==='hero'||value==='slider'?4:value==='header'||value==='footer'?3:value==='article'||value==='content'?2:value==='metadata'?1:0;
  if(rank(placement)>rank(item.placement))item.placement=placement;
  if(o.role==='banner'&&(placement==='hero'||placement==='slider')&&o.bannerScore!==undefined){item.bannerScore=Math.max(item.bannerScore??0,o.bannerScore);if(p.type==='home')item.homeBannerScore=Math.max(item.homeBannerScore??0,o.bannerScore);}}}
