@@ -1,7 +1,7 @@
 name: Intake Dashboard CI
 on:
   push:
-    branches: ['feat/intake-dashboard','main']
+    branches: ['feat/intake-dashboard','feat/chatgpt-export','main']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -20,6 +20,10 @@ jobs:
       - run: npx playwright install --only-shell chromium
       - run: mkdir -p test-results
       - run: npm run test:admin
+      - run: npm run thumbnails
+      - run: npm run test:export
+      - name: Verify standard ZIP interoperability
+        run: python -m zipfile -t test-results/chatgpt-export-fixture.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -27,4 +31,6 @@ jobs:
           path: |
             test-results/admin-dashboard.png
             test-results/admin-chatgpt-default.png
+            test-results/admin-chatgpt-export.png
+            test-results/chatgpt-export-fixture.zip
           if-no-files-found: warn

@@ -29,7 +29,9 @@
     "cleanup": "tsx scripts/cleanup.ts",
     "test:gd4": "vitest run --config vitest.gd4.config.ts",
     "admin": "tsx scripts/admin.ts",
-    "test:admin": "vitest run --config vitest.admin.config.ts"
+    "test:admin": "vitest run --config vitest.admin.config.ts",
+    "chatgpt:export": "tsx scripts/chatgpt-export.ts",
+    "test:export": "vitest run --config vitest.export.config.ts"
   },
   "dependencies": {
     "astro": "^5.16.0",
