@@ -39,7 +39,8 @@
     "test:operator": "vitest run --config vitest.operator.config.ts",
     "test:manual-qc": "vitest run --config vitest.manual-qc.config.ts",
     "test:manual-publish": "vitest run --config vitest.manual-publish.config.ts",
-    "test:brand-library": "vitest run --config vitest.brand-library.config.ts"
+    "test:brand-library": "vitest run --config vitest.brand-library.config.ts",
+    "test:brand-components": "vitest run --config vitest.brand-components.config.ts"
   },
   "dependencies": {
     "astro": "^5.16.0",

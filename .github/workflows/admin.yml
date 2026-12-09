@@ -1,7 +1,7 @@
 name: Intake Dashboard CI
 on:
   push:
-    branches: ['feat/intake-dashboard','feat/chatgpt-export','feat/chatgpt-import','feat/chatgpt-renderer','feat/chatgpt-dashboard','feat/chatgpt-manual-qc','feat/chatgpt-pages-publish','feat/brand-asset-crawler','feat/brand-asset-library','main']
+    branches: ['feat/intake-dashboard','feat/chatgpt-export','feat/chatgpt-import','feat/chatgpt-renderer','feat/chatgpt-dashboard','feat/chatgpt-manual-qc','feat/chatgpt-pages-publish','feat/brand-asset-crawler','feat/brand-asset-library','feat/brand-components','main']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -22,6 +22,7 @@ jobs:
       - run: npm run test:ingestion
       - run: npm run test:admin
       - run: npm run test:brand-library
+      - run: npm run test:brand-components
       - run: npm run thumbnails
       - run: npm run test:export
       - run: npm run test:import
@@ -50,4 +51,5 @@ jobs:
             test-results/brand-assets-fixture.json
             test-results/brand-logo-fixture.webp
             test-results/brand-library-*.png
+            test-results/brand-components-*.png
           if-no-files-found: warn
