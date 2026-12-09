@@ -2,4 +2,4 @@
 import Base from '../layouts/Base.astro';import Section from '../components/Section.astro';import {loadPage} from '../../../../packages/shared/load';
 const p=loadPage(process.env.FACTORY_CLIENT||'_example',process.env.FACTORY_VARIANT||'a');
 ---
-<Base title={p.title}><main id="main">{p.sections.map(section=><Section section={section}/>)}</main></Base>
+<Base title={p.title} preset={p.preset}><main id="main">{p.sections.map(section=><Section section={section}/>)}</main></Base>

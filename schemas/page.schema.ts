@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {presetSchema} from './preset.schema';
 import {slug,variantId,sectionId,plain} from './primitives';
 import {propsSchema as s0} from '../design-system/components/header/standard/schema';
 import {propsSchema as s1} from '../design-system/components/hero/split-image/schema';
@@ -18,7 +19,7 @@ export const sectionSchema=z.union([
  z.object({id:sectionId,type:z.literal('contact'),variant:z.literal('information'),props:s6,needsClientConfirm:z.boolean().optional()}).strict(),
  z.object({id:sectionId,type:z.literal('footer'),variant:z.literal('compact'),props:s7,needsClientConfirm:z.boolean().optional()}).strict()
 ]);
-export const pageSchema=z.object({schemaVersion:z.literal('1.0'),client:slug,variant:variantId,preset:z.literal('corporate_clean'),route:z.literal('/'),title:plain(120),sections:z.array(sectionSchema).min(1).max(40)}).strict().superRefine((p,ctx)=>{
+export const pageSchema=z.object({schemaVersion:z.literal('1.0'),client:slug,variant:variantId,preset:presetSchema,route:z.string().regex(/^\/(?:p[0-9]{3}\/)?$/),title:plain(120),sections:z.array(sectionSchema).min(1).max(40)}).strict().superRefine((p,ctx)=>{
  const seen=new Set<string>();
  for(const [i,s] of p.sections.entries()){if(seen.has(s.id))ctx.addIssue({code:z.ZodIssueCode.custom,path:['sections',i,'id'],message:'Duplicate section ID'});seen.add(s.id);}
 });

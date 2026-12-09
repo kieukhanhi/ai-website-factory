@@ -19,3 +19,9 @@ clients/_example/ingestion*/
 clients/_example/.ingestion.lock/
 .gd2-smoke/
 dependency-audit.json
+
+clients/_example/analysis/
+clients/_example/variants/*/pages/
+clients/_example/variants/*/public/
+clients/_example/.composition.lock/
+clients/_example/composition*/

@@ -1,0 +1,6 @@
+---
+import Base from '../layouts/Base.astro';import Section from '../components/Section.astro';import {loadPages} from '../../../../packages/shared/load';
+export function getStaticPaths(){return process.env.FACTORY_STORIES==='1'?[]:loadPages(process.env.FACTORY_CLIENT||'_example',process.env.FACTORY_VARIANT||'a').filter(p=>p.route!=='/').map(p=>({params:{page:p.route.slice(1,-1)},props:{p}}));}
+const {p}=Astro.props;
+---
+<Base title={p.title} preset={p.preset}><main id="main">{p.sections.map(section=><Section section={section}/>)}</main></Base>

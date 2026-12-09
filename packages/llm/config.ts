@@ -1,0 +1,4 @@
+import {z} from 'zod';import raw from '../../config/llm.json';
+export const llmConfigSchema=z.object({provider:z.literal('openai'),model:z.string().min(1),maxOutputTokens:z.number().int().min(100).max(30000),timeoutMs:z.number().int().min(1000),schemaRetries:z.literal(2),maxCalls:z.number().int().positive(),maxImagesPerCall:z.number().int().min(9).max(20),maxImageWidth:z.number().int().positive(),maxTextCharsPerPage:z.number().int().positive(),matchThreshold:z.literal(60),ratesPerMillion:z.object({input:z.number().nonnegative(),cachedInput:z.number().nonnegative(),output:z.number().nonnegative()}),ratesModel:z.string(),rateSource:z.string().url()}).strict();
+export type LlmConfig=z.infer<typeof llmConfigSchema>;
+export function llmConfig(){return llmConfigSchema.parse({...raw,model:process.env.FACTORY_LLM_MODEL||raw.model});}

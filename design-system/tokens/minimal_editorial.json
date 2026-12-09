@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "id": "minimal_editorial",
+  "colors": {
+    "primary": "#292923",
+    "accent": "#4B5046",
+    "soft": "#F2F1ED",
+    "surface": "#FFFFFF",
+    "text": "#292923",
+    "muted": "#64645B",
+    "border": "#DDDDD4",
+    "background": "#FCFCFA"
+  },
+  "typography": {
+    "family": "Noto Sans, Arial, sans-serif",
+    "headingWeight": 700,
+    "bodyWeight": 400
+  },
+  "layout": {
+    "container": 1180,
+    "sectionSpacing": 100,
+    "radius": 0
+  },
+  "shadow": "none",
+  "image": {
+    "ratio": "720:500",
+    "fit": "cover"
+  },
+  "icon": {
+    "style": "outline"
+  }
+}

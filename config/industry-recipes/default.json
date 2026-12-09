@@ -1,0 +1,15 @@
+{
+  "presets": [
+    "corporate_clean",
+    "minimal_editorial",
+    "tech_gradient"
+  ],
+  "sections": [
+    "header",
+    "hero",
+    "about",
+    "services",
+    "contact",
+    "footer"
+  ]
+}

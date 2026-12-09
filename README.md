@@ -31,3 +31,6 @@ One root npm package, modular directories; npm Workspaces deferred pending appro
 
 ## GĐ2 — T1 ingestion
 See [Ingestion README](packages/ingestion/README.md) and [GĐ2 acceptance](docs/GD2-acceptance.md). Run `npm run ingest -- --input <URL-or-image> --client <slug>`. No LLM calls. GĐ2 source is under review.
+
+## GĐ3 — T2/T3
+Use `npm run factory -- --input https://example.com --client demo --industry corporate --allow-api` only after setting OPENAI_API_KEY. For screenshot mode generate thumbnails first with `npm run thumbnails`. Generates site-spec, three URL variants or one screenshot variant, local Astro builds and cost/matching reports. See docs/GD3-acceptance.md. No deployment or QC score yet.
