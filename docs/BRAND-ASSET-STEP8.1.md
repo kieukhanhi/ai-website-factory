@@ -11,3 +11,5 @@ npm run test:ingestion; CI chạy hồi quy các bước trước. Fixture kiể
 clients/<slug>/ingestion/brand.json → logoAssetId. manifest.json → assets (id, file, width, height, bytes, SHA-256), pages[].assetObservations (role, kind, viewport, bbox, status, method, assetId/reason). File assets/<sha256>.webp. Bước 8.2 mới làm thư viện quản lý ảnh; 8.3 mới render logo. 
 
 Fixture dùng div lồng nhau (không phụ thuộc main) và picture/srcset với nguồn riêng cho mobile.
+
+Responsive asset response bodies are drained before navigation; missing observed responses retry via browser Image then bounded CORS fetch with cache reload (no direct network or authentication bypass). A failed source remains explicitly skipped.

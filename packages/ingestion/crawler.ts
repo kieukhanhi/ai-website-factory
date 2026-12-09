@@ -33,7 +33,28 @@ export async function crawl(input:string,out:string,cfg:CrawlConfig,testOrigin?:
  if(requested===r.url()){requestedResponse=readImageResponse(r,cfg);return;}
  if(responses.has(r.url())||byUrl.has(r.url())||responses.size>=Math.min(2000,cfg.maxAssets*3))return;
  responses.set(r.url(),readImageResponse(r,cfg).then(result=>{if(!result||pendingBytes+result.body.length>cfg.maxAssetTotalBytes)return null;pendingBytes+=result.body.length;return result;}));});
- async function retryImage(url:string){requested=url;requestedResponse=undefined;try{await page.evaluate(async({url,timeout})=>{await new Promise<void>(resolve=>{const i=new Image(),t=setTimeout(resolve,timeout);i.onload=i.onerror=()=>{clearTimeout(t);resolve();};i.src=url;});},{url,timeout:Math.min(cfg.timeoutMs,3000)});return requestedResponse?await requestedResponse:null;}finally{requested=undefined;requestedResponse=undefined;}}
+ async function retryImage(url:string){
+ requested=url;requestedResponse=undefined;
+ try{
+ await page.evaluate(async({url,timeout})=>{await new Promise<void>(resolve=>{const i=new Image(),t=setTimeout(resolve,timeout);i.onload=i.onerror=()=>{clearTimeout(t);resolve();};i.src=url;});},{url,timeout:Math.min(cfg.timeoutMs,3000)});
+ const response=requestedResponse?await requestedResponse:null;if(response)return response;
+ // An already-decoded responsive image can be served from the document image cache
+ // without a new network response. Re-fetch with the browser's normal CORS and proxy,
+ // streaming within the same image/timeout budget. No direct Node network or bot bypass.
+ const fallback=await page.evaluate(async({url,limit,timeout})=>{
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+ try{const r=await fetch(url,{method:'GET',cache:'reload',credentials:'same-origin',signal:controller.signal});
+ if(!r.ok||!r.body||Number(r.headers.get('content-length'))>limit)return null;
+ const mime=(r.headers.get('content-type')||'').split(';')[0].toLowerCase();if(!/^image\/(?:png|jpeg|webp|gif|avif|bmp|tiff|svg\+xml)$/.test(mime))return null;
+ const reader=r.body.getReader();let size=0;const chunks:Uint8Array[]=[];
+ for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();return null;}chunks.push(value);}
+ const all=new Uint8Array(size);let offset=0;for(const part of chunks){all.set(part,offset);offset+=part.length;}
+ const pieces:string[]=[];for(let i=0;i<all.length;i+=16384)pieces.push(String.fromCharCode(...all.subarray(i,i+16384)));return {mime,base64:btoa(pieces.join(''))};
+ }catch{return null;}finally{clearTimeout(timer);controller.abort();}
+ },{url,limit:cfg.maxImageBytes,timeout:Math.min(cfg.timeoutMs,5000)}).catch(()=>null);
+ if(!fallback)return null;const body=Buffer.from(fallback.base64,'base64');return body.length&&body.length<=cfg.maxImageBytes?{body,mime:fallback.mime}:null;
+ }finally{requested=undefined;requestedResponse=undefined;}
+}
 
  try{
  for(const width of cfg.viewports){scripts.clear();await page.setViewportSize({width,height:cfg.viewportHeight});const response=await page.goto(item.url,{waitUntil:'domcontentloaded',timeout:cfg.timeoutMs});if(!response||response.status()>=400)throw Error('HTTP '+(response?.status()??'no response'));await settle(page,cfg);
@@ -45,6 +66,8 @@ export async function crawl(input:string,out:string,cfg:CrawlConfig,testOrigin?:
  const dir='screenshots/'+id;await mkdir(join(out,dir),{recursive:true});const file=dir+'/'+width+'.png';const shot=await page.screenshot({path:join(out,file),fullPage:true,animations:'disabled',timeout:cfg.timeoutMs});const m=await sharp(shot).metadata();screenshots.push({viewport:width,width:m.width!,height:m.height!,file});
  for(const candidate of await discoverAssets(page,cfg,width,join(out,file))){const old=candidates.get(candidate.source);if(old&&old.priority>=candidate.priority)continue;const length=candidate.payload?.length||0;if(payloadChars-(old?.payload?.length||0)+length>cfg.maxAssetTotalBytes*1.5){pageWarnings.push('Inline/data asset budget reached');continue;}if(!old&&candidates.size>=Math.min(cfg.maxAssets*6,3000)){pageWarnings.push('Asset discovery budget reached');continue;}payloadChars+=length-(old?.payload?.length||0);candidates.set(candidate.source,candidate);if(!candidate.payload)imageSources.add(candidate.source);}
  for(const s of data.sections){const b=s.bbox;const x=Math.max(0,b.x),y=Math.max(0,b.y),w=Math.min(b.width,m.width!-x),h=Math.min(b.height,m.height!-y);if(w>0&&h>0){const crop='sections/'+s.id+'.png';await sharp(shot).extract({left:x,top:y,width:w,height:h}).png().toFile(join(out,crop));s.crop=crop;}localSections.push(s);}
+ // Drain in-flight image bodies before the next navigation invalidates the response.
+ await Promise.race([Promise.all([...responses.values()]),page.waitForTimeout(Math.min(cfg.timeoutMs,3500))]);
  if(width===1440){finalUrl=page.url();title=data.title;nav=data.links;html=await response.text();renderedHtml=await page.content();markdown=data.markdown;if(!brand){const pixels=await palette(shot,cfg);const styles=ranked(data.colors);brand={name:title.replace(/[<>]/g,'').slice(0,120)||initial.hostname,colors:[...new Set([...styles.map(x=>rgbHex(x.value)).filter((x):x is string=>!!x),...pixels.map(x=>x.color)])].slice(0,20),fonts:ranked(data.fonts).map(x=>x.value),source:'computed-style+pixels',pixelPalette:pixels,computedColors:styles,computedFonts:ranked(data.fonts),fontSizes:ranked(data.sizes),warnings:['Color and font frequency are measured candidates, not verified brand choices.']};}}
  }
  // Prioritize logo/banner candidates, then other observed images, then network-only responses.
