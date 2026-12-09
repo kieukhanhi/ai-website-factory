@@ -1,0 +1,63 @@
+import {mkdir,readFile,writeFile,cp,rm,rename,readdir,lstat,appendFile} from 'node:fs/promises';import {join,resolve} from 'node:path';import {existsSync} from 'node:fs';import {spawnSync} from 'node:child_process';import {randomUUID} from 'node:crypto';import {z} from 'zod';
+import {slug,variantId} from '../../schemas/primitives';import {pageSchema,type Page} from '../../schemas/page.schema';import {tokensSchema} from '../../schemas/tokens.schema';import {siteSpecSchema,type SiteSpec} from '../../schemas/site-spec.schema';import {manifestSchema} from '../../schemas/ingestion.schema';import {reviewSchema,patchSchema,reportSchema,type Review} from '../../schemas/quality.schema';
+import {prompt} from '../llm/prompts';import type {LLM} from '../llm';import type {LlmConfig} from '../llm/config';import {safeFile,visionImage} from '../analysis';import {capture,type Capture} from './capture';import {score,type Mapping} from './score';import {applyRepair,type Tokens} from './patch';import {recipeHash,referenceHash} from './digest';import {repairLoop,type Candidate} from './loop';import cfg from '../../config/quality.json';import rubric from '../../config/rubric.json';import {registry} from '../../design-system/registry';
+const json=(v:unknown)=>JSON.stringify(v,null,2)+'\n';
+const read=async(p:string)=>JSON.parse(await readFile(p,'utf8')) as unknown;
+const mapSchema=z.array(z.object({variant:variantId,route:z.string(),sectionId:z.string(),sourceIds:z.array(z.string())}).strict());
+async function loadRecipe(root:string,dir:string,client:string,variant:string){const sub=join(dir,'pages'),files=[join(dir,'page.json'),...(existsSync(sub)?(await readdir(sub)).filter(n=>/^p[0-9]{3}\.json$/.test(n)).sort().map(n=>join(sub,n)):[])];const pages=await Promise.all(files.map(async f=>pageSchema.parse(await read(f))));const ids=new Set<string>(),routes=new Set<string>();for(const p of pages){if(p.client!==client||p.variant!==variant||p.preset!==pages[0].preset||routes.has(p.route))throw Error('Recipe identity or route mismatch');routes.add(p.route);for(const s of p.sections){if(ids.has(s.id))throw Error('Duplicate section ID');ids.add(s.id);}}
+ const tokens=tokensSchema.parse(await read(existsSync(join(dir,'tokens.json'))?join(dir,'tokens.json'):join(root,'design-system/tokens',pages[0].preset+'.json')));if(tokens.id!==pages[0].preset)throw Error('Token preset mismatch');return {pages,tokens};}
+async function saveRecipe(dir:string,pages:Page[],tokens:Tokens){for(const p of pages){const file=p.route==='/'?'page.json':'pages/'+p.route.slice(1,-1)+'.json';await mkdir(resolve(dir,file,'..'),{recursive:true});await writeFile(join(dir,file),json(p));}await writeFile(join(dir,'tokens.json'),json(tokens));}
+function build(root:string,recipe:string,out:string,client:string,variant:string){
+ const result=spawnSync(process.execPath,[resolve(root,'node_modules/astro/astro.js'),'build','--root',join(root,'apps/renderer')],{cwd:root,encoding:'utf8',env:{...process.env,FACTORY_ROOT:root,FACTORY_CLIENT:client,FACTORY_VARIANT:variant,FACTORY_RECIPE_DIR:recipe,FACTORY_PUBLIC_DIR:existsSync(join(recipe,'public'))?join(recipe,'public'):join(root,'apps/renderer/public'),FACTORY_OUT_DIR:out,FACTORY_BASE:'/',FACTORY_STORIES:'0',FACTORY_REVIEW:'0'},timeout:120000});if(result.error||result.status!==0)throw Error('QC build failed: '+(result.error?.message||result.stderr||result.stdout).slice(-1500));
+}
+async function getReviews(root:string,ingestion:string,spec:SiteSpec,captures:Capture[],mapping:Mapping[],variant:string,llm:LLM,llmCfg:LlmConfig,width?:number){
+ const result:Record<string,Review>={};
+ for(const p of spec.pages){const c=captures.find(x=>x.route===p.route&&x.viewport===(spec.inputType==='image'?width:1440));if(!c)throw Error('Missing review screenshot');const entries:Review['sections']=[];const batchSize=Math.max(1,Math.min(cfg.maxVisionSectionsPerCall,Math.floor((llmCfg.maxImagesPerCall-1)/(spec.inputType==='image'?2:1))));
+ for(let i=0;i<c.sections.length;i+=batchSize){const batch=c.sections.slice(i,i+batchSize),ids=batch.map(s=>s.id),labels=['demo-page'],images=[await visionImage(c.screenshot,llmCfg)];for(const s of batch){if(s.crop){images.push(await visionImage(s.crop,llmCfg));labels.push('demo-'+s.id);}if(spec.inputType==='image'){const source=mapping.find(m=>m.variant===variant&&m.route===p.route&&m.sectionId===s.id)?.sourceIds[0],ref=p.measurements.find(x=>x.id===source)?.crop;if(ref){images.push(await visionImage(await safeFile(ingestion,ref),llmCfg));labels.push('reference-'+s.id);}}}
+ const schema=reviewSchema.superRefine((r,ctx)=>{if(r.sections.length!==ids.length||new Set(r.sections.map(x=>x.id)).size!==ids.length||r.sections.some(x=>!ids.includes(x.id)))ctx.addIssue({code:z.ZodIssueCode.custom,message:'Review exactly these IDs: '+ids.join(',')});});
+ const review=await llm.generateJson(await prompt(root,'review-quality',{mode:spec.inputType,route:p.route,sourceText:p.content.slice(0,llmCfg.maxTextCharsPerPage),sourceSections:p.sections,sections:batch.map(({id,type,variant,width,height,text})=>({id,type,variant,width,height,text:text.slice(0,2000)})),imageLabels:labels}),schema,images);entries.push(...review.sections);
+ }result[p.route]={sections:entries};
+ }return result;
+}
+type Evaluation={recipe:string,build:string,pages:Page[],tokens:Tokens,measured:Awaited<ReturnType<typeof score>>,captures:Capture[],reviews:Record<string,Review>};
+export async function runQuality(root:string,client:string,variant:string,opts:{llm?:LLM,llmCfg?:LlmConfig,repair?:boolean,refresh?:boolean}={}){
+ const c=slug.parse(client),v=variantId.parse(variant),dir=join(root,'clients',c),target=join(dir,'variants',v),reports=join(dir,'reports'),ingestion=join(dir,'ingestion'),lock=join(dir,'.qc.lock');
+ await mkdir(reports,{recursive:true});await mkdir(lock);const reportFile=join(reports,'quality-'+v+'.json');const work=join(dir,'qc',v,randomUUID());const log=(event:string,extra:object={})=>appendFile(join(reports,'factory.log'),JSON.stringify({stage:'T5',variant:v,time:new Date().toISOString(),event,...extra})+'\n');
+ try{
+ const spec=siteSpecSchema.parse(await read(join(dir,'analysis/site-spec.json'))),manifest=manifestSchema.parse(await read(join(ingestion,'manifest.json')));if(manifest.status!=='success'||spec.inputType!==manifest.input.type)throw Error('Invalid QC reference');
+ const comp=await read(join(reports,'composition.json')) as {status:string,result?:{mapping?:unknown}};if(comp.status!=='success'||!comp.result?.mapping)throw Error('Missing GĐ5 source mapping; rerun composition with current factory version');
+ const mapping=mapSchema.parse(comp.result.mapping);const current=await recipeHash(root,target),ref=await referenceHash(root,c);
+ if(!opts.refresh&&!opts.repair){try{const r=reportSchema.parse(await read(reportFile));if(r.recipeHash===current&&r.referenceHash===ref&&r.status==='passed'&&opts.llm){await log('cache-hit');return r;}}catch{/* no valid prior report */}}
+ if(opts.llm&&!opts.llmCfg)throw Error('Missing LLM config');const referenceWidth=spec.inputType==='image'?manifest.pages[0].screenshots[0].viewport:undefined;if(referenceWidth&&(referenceWidth<200||referenceWidth>4096))throw Error('Reference width outside supported QC range');
+ const original=await loadRecipe(root,target,c,v);if(original.pages.length!==spec.pages.length||original.pages.some(p=>!spec.pages.some(s=>s.route===p.route)))throw Error('Recipe routes differ from source');
+ const seen=new Set(original.pages.flatMap(p=>p.sections.map(s=>p.route+'|'+s.id)));for(const m of mapping.filter(x=>x.variant===v))if(!seen.has(m.route+'|'+m.sectionId))throw Error('Source mapping stale; regenerate before QC');
+ await mkdir(work,{recursive:true});await log('start',{recipeHash:current,referenceHash:ref});
+ const allowedImages=new Set<string>();for(const p of [join(root,'apps/renderer/public/images'),join(target,'public/images')])if(existsSync(p))for(const e of await readdir(p,{withFileTypes:true}))if(e.isFile())allowedImages.add('images/'+e.name);
+ async function evaluate(round:number,base:string,pages?:Page[],tokens?:Tokens):Promise<Candidate<Evaluation>>{
+ const folder=join(work,'round-'+round),recipe=join(folder,'recipe'),out=join(folder,'build');await mkdir(folder,{recursive:true});await cp(base,recipe,{recursive:true});if(pages&&tokens)await saveRecipe(recipe,pages,tokens);
+ const data=await loadRecipe(root,recipe,c,v);build(root,recipe,out,c,v);const captures=await capture(out,data.pages,join(folder,'screenshots'),referenceWidth);
+ const reviews=opts.llm?await getReviews(root,ingestion,spec,captures,mapping,v,opts.llm,opts.llmCfg!,referenceWidth):{};
+ const measured=await score(spec,captures,mapping,v,ingestion,reviews,referenceWidth);
+ await writeFile(join(folder,'measurements.json'),json({captures,...measured,reviews}));return {value:{recipe,build:out,...data,measured,captures,reviews},score:measured.score,critical:measured.critical};
+ }
+ const initial=await evaluate(0,target);const loop=await repairLoop(initial,rubric.threshold,opts.repair&&opts.llm?cfg.repairRounds:0,async(best,round)=>{
+ const data=best.value;const schema=patchSchema.superRefine((r,ctx)=>{try{applyRepair(data.pages,data.tokens,r,allowedImages);}catch(e){ctx.addIssue({code:z.ZodIssueCode.custom,message:String(e).slice(0,1000)});}});
+ const images=await Promise.all(data.captures.filter(x=>x.viewport===1440).slice(0,opts.llmCfg!.maxImagesPerCall).map(x=>visionImage(x.screenshot,opts.llmCfg!)));
+ const repair=await opts.llm!.generateJson(await prompt(root,'repair-page',{mode:spec.inputType,pages:data.pages,tokens:data.tokens,quality:data.measured,source:spec.pages.map(p=>({route:p.route,content:p.content.slice(0,3000)})),registry:registry.map(r=>({type:r.type,variant:r.variant,defaults:r.defaults})),allowedImages:[...allowedImages]}),schema,images);
+ await writeFile(join(work,'patch-'+round+'.json'),json(repair.operations.map(({valueJson,...op})=>({...op,value:JSON.parse(valueJson)}))));if(!repair.operations.length)return null;
+ const next=applyRepair(data.pages,data.tokens,repair,allowedImages);return evaluate(round,data.recipe,next.pages,next.tokens);
+ });
+ const best=loop.best.value;
+ if(await recipeHash(root,target)!==current||await referenceHash(root,c)!==ref)throw Error('Recipe or reference changed during QC; retry');
+ // Replace only the selected variant after a better candidate is completely evaluated.
+ if(best.recipe!==initial.value.recipe){const staged=join(dir,'qc-promote-'+randomUUID()),backup=staged+'-backup';await cp(best.recipe,staged,{recursive:true});await rename(target,backup);try{await rename(staged,target);}catch(e){await rename(backup,target);throw e;}await rm(backup,{recursive:true,force:true});}
+ const status=!opts.llm?'provisional':loop.failure||best.measured.critical.length||best.measured.score<rubric.threshold?'needs-human':'passed';
+ const report=reportSchema.parse({schemaVersion:'1.0',client:c,variant:v,recipeHash:await recipeHash(root,target),referenceHash:ref,mode:spec.inputType,status,score:best.measured.score,threshold:rubric.threshold,dimensions:best.measured.dimensions,critical:best.measured.critical,rounds:loop.rounds,visionUsed:!!opts.llm});
+ await writeFile(reportFile,json({...report,details:best.measured.details,history:loop.history,repairFailure:loop.failure,evidence:best.captures.map(x=>({route:x.route,viewport:x.viewport,file:x.screenshot})),referenceViewport:referenceWidth??null,calibration:'provisional weights; human calibration pending'}));await log('complete',{status,score:report.score,rounds:report.rounds});return report;
+ }catch(e){await writeFile(reportFile,json({status:'failed',reason:String(e)}));await log('failure',{reason:String(e)});throw e;}finally{await rm(lock,{recursive:true,force:true});}
+}
+export async function requireQualityPass(root:string,client:string,variant:string){
+ const c=slug.parse(client),v=variantId.parse(variant),dir=join(root,'clients',c);if(c==='_example')return; // Only the synthetic GĐ1 fixture may be published for hosting verification.
+ let report;try{const raw=await read(join(dir,'reports','quality-'+v+'.json')) as Record<string,unknown>;report=reportSchema.parse(Object.fromEntries(Object.keys(reportSchema.shape).map(k=>[k,raw[k]])));}catch{throw Error('QC report missing or invalid; run npm run qc first');}
+ if(report.client!==c||report.variant!==v||report.status!=='passed'||!report.visionUsed||report.critical.length||report.threshold!==rubric.threshold||report.score<rubric.threshold||report.recipeHash!==await recipeHash(root,join(dir,'variants',v))||report.referenceHash!==await referenceHash(root,c))throw Error('QC publication blocked: score, critical issue or stale revision');
+}
