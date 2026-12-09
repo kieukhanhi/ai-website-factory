@@ -27,7 +27,7 @@ export async function runQuality(root:string,client:string,variant:string,opts:{
  const spec=siteSpecSchema.parse(await read(join(dir,'analysis/site-spec.json'))),manifest=manifestSchema.parse(await read(join(ingestion,'manifest.json')));if(manifest.status!=='success'||spec.inputType!==manifest.input.type)throw Error('Invalid QC reference');
  const comp=await read(join(reports,'composition.json')) as {status:string,result?:{mapping?:unknown}};if(comp.status!=='success'||!comp.result?.mapping)throw Error('Missing GĐ5 source mapping; rerun composition with current factory version');
  const mapping=mapSchema.parse(comp.result.mapping);const current=await recipeHash(root,target),ref=await referenceHash(root,c);
- if(!opts.refresh&&!opts.repair){try{const r=reportSchema.parse(await read(reportFile));if(r.recipeHash===current&&r.referenceHash===ref&&r.status==='passed'&&opts.llm){await log('cache-hit');return r;}}catch{/* no valid prior report */}}
+ if(!opts.refresh&&!opts.repair){try{const raw=await read(reportFile) as Record<string,unknown>;const r=reportSchema.parse(Object.fromEntries(Object.keys(reportSchema.shape).map(k=>[k,raw[k]])));if(r.recipeHash===current&&r.referenceHash===ref&&r.status==='passed'&&opts.llm){await log('cache-hit');return r;}}catch{/* no valid prior report */}}
  if(opts.llm&&!opts.llmCfg)throw Error('Missing LLM config');const referenceWidth=spec.inputType==='image'?manifest.pages[0].screenshots[0].viewport:undefined;if(referenceWidth&&(referenceWidth<200||referenceWidth>4096))throw Error('Reference width outside supported QC range');
  const original=await loadRecipe(root,target,c,v);if(original.pages.length!==spec.pages.length||original.pages.some(p=>!spec.pages.some(s=>s.route===p.route)))throw Error('Recipe routes differ from source');
  const seen=new Set(original.pages.flatMap(p=>p.sections.map(s=>p.route+'|'+s.id)));for(const m of mapping.filter(x=>x.variant===v))if(!seen.has(m.route+'|'+m.sectionId))throw Error('Source mapping stale; regenerate before QC');
@@ -42,7 +42,7 @@ export async function runQuality(root:string,client:string,variant:string,opts:{
  }
  const initial=await evaluate(0,target);const loop=await repairLoop(initial,rubric.threshold,opts.repair&&opts.llm?cfg.repairRounds:0,async(best,round)=>{
  const data=best.value;const schema=patchSchema.superRefine((r,ctx)=>{try{applyRepair(data.pages,data.tokens,r,allowedImages);}catch(e){ctx.addIssue({code:z.ZodIssueCode.custom,message:String(e).slice(0,1000)});}});
- const images=await Promise.all(data.captures.filter(x=>x.viewport===1440).slice(0,opts.llmCfg!.maxImagesPerCall).map(x=>visionImage(x.screenshot,opts.llmCfg!)));
+ const images=await Promise.all(data.captures.filter(x=>x.viewport===(referenceWidth??1440)).slice(0,opts.llmCfg!.maxImagesPerCall).map(x=>visionImage(x.screenshot,opts.llmCfg!)));
  const repair=await opts.llm!.generateJson(await prompt(root,'repair-page',{mode:spec.inputType,pages:data.pages,tokens:data.tokens,quality:data.measured,source:spec.pages.map(p=>({route:p.route,content:p.content.slice(0,3000)})),registry:registry.map(r=>({type:r.type,variant:r.variant,defaults:r.defaults})),allowedImages:[...allowedImages]}),schema,images);
  await writeFile(join(work,'patch-'+round+'.json'),json(repair.operations.map(({valueJson,...op})=>({...op,value:JSON.parse(valueJson)}))));if(!repair.operations.length)return null;
  const next=applyRepair(data.pages,data.tokens,repair,allowedImages);return evaluate(round,data.recipe,next.pages,next.tokens);
