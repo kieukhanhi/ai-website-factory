@@ -15,7 +15,7 @@ export function publicAddress(value:string):boolean{
  try{
  const p=ipaddr.process(value);
  if(p.range()!=='unicast')return false;
- if(p.kind()==='ipv6'&&!p.match(ipaddr.parse('2000::') as ipaddr.IPv6,3))return false;
+ if(p.kind()==='ipv6'&&!(p as ipaddr.IPv6).match(ipaddr.parse('2000::') as ipaddr.IPv6,3))return false;
  return true;
  }catch{return false;}
 }
