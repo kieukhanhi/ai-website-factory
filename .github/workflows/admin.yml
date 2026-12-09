@@ -22,8 +22,8 @@ jobs:
       - run: npm run test:ingestion
       - run: npm run test:admin
       - run: npm run test:brand-library
-      - run: npm run test:brand-components
       - run: npm run thumbnails
+      - run: npm run test:brand-components
       - run: npm run test:export
       - run: npm run test:import
       - run: npm run test:manual-build
