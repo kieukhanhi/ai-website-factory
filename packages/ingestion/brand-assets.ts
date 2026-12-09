@@ -43,7 +43,7 @@ export async function discoverAssets(page:Page,cfg:CrawlConfig,viewport:number,s
  const bg=(e,s)=>{for(const match of s.backgroundImage.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi)){const u=(match[1]||match[2]||match[3]||'').trim();if(u)add(e,u,'background');}};
  // Prioritize likely logo and hero elements before the general DOM walk.
  const selectors='header img,header svg,header [class*=logo],header [id*=logo],[role=banner] img,[role=banner] svg,[class*=logo],[id*=logo],img[alt*=logo i],.hero,.banner,.slider,.carousel,.swiper-slide,.slick-slide,.carousel-item';
- const nodes=[...new Set([...document.querySelectorAll(selectors),...document.querySelectorAll('img,picture,svg,main *,header *,footer *,body > *')])].slice(0,12000);
+ const nodes=[...new Set([...document.querySelectorAll(selectors),document.body,...document.querySelectorAll('img,picture,svg'),...document.querySelectorAll('body *')])].slice(0,12000);
  for(const e of nodes){
  const visible=shown(e),slide=!!e.closest('.swiper-slide,.slick-slide,.carousel-item,[aria-roledescription=slide]');
  if(!visible&&!slide)continue;

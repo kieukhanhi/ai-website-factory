@@ -9,3 +9,5 @@ Chỉ T1 và schema manifest tương thích ngược. Không sửa component, re
 npm run test:ingestion; CI chạy hồi quy các bước trước. Fixture kiểm tra SVG logo, inline SVG, CSS logo, background banner/pseudo-element, native/custom lazy, data image, dedup, alpha/color, logo thiếu, ngân sách ảnh ưu tiên, cache. Dữ liệu test tổng hợp; kiểm thử website khách hàng thật trên Windows còn cần thực hiện, không bảo đảm lấy đủ mọi website. 
 ## Xem kết quả
 clients/<slug>/ingestion/brand.json → logoAssetId. manifest.json → assets (id, file, width, height, bytes, SHA-256), pages[].assetObservations (role, kind, viewport, bbox, status, method, assetId/reason). File assets/<sha256>.webp. Bước 8.2 mới làm thư viện quản lý ảnh; 8.3 mới render logo. 
+
+Fixture dùng div lồng nhau (không phụ thuộc main) và picture/srcset với nguồn riêng cho mobile.
