@@ -1,0 +1,7 @@
+{
+  "maxUploads": 100,
+  "maxUploadTotalBytes": 100000000,
+  "maxBanners": 12,
+  "thumbnailWidth": 480,
+  "thumbnailHeight": 300
+}
