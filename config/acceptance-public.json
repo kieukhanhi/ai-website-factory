@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "client": "uat-w3c",
+      "name": "W3C",
+      "sector": "Web standards",
+      "industry": "technology",
+      "url": "https://www.w3.org/",
+      "maxPages": 2
+    },
+    {
+      "client": "uat-parks",
+      "name": "National Park Service",
+      "sector": "Tourism and conservation",
+      "industry": "other",
+      "url": "https://www.nps.gov/",
+      "maxPages": 1
+    },
+    {
+      "client": "uat-nasa",
+      "name": "NASA",
+      "sector": "Space science",
+      "industry": "technology",
+      "url": "https://www.nasa.gov/",
+      "maxPages": 1
+    },
+    {
+      "client": "uat-reference",
+      "name": "Northstar Studio (synthetic reference)",
+      "sector": "Synthetic studio",
+      "industry": "corporate",
+      "maxPages": 1
+    }
+  ],
+  "limits": {
+    "timeoutMs": 30000,
+    "maxScrollSteps": 12,
+    "maxAssets": 100,
+    "maxAssetTotalBytes": 50000000,
+    "maxSections": 40
+  }
+}
