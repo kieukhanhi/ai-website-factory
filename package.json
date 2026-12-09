@@ -33,7 +33,9 @@
     "chatgpt:export": "tsx scripts/chatgpt-export.ts",
     "test:export": "vitest run --config vitest.export.config.ts",
     "chatgpt:import": "tsx scripts/chatgpt-import.ts",
-    "test:import": "vitest run --config vitest.import.config.ts"
+    "test:import": "vitest run --config vitest.import.config.ts",
+    "chatgpt:build": "tsx scripts/chatgpt-build.ts",
+    "test:manual-build": "vitest run --config vitest.manual-build.config.ts"
   },
   "dependencies": {
     "astro": "^5.16.0",

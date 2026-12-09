@@ -1,0 +1,4 @@
+import {z} from 'zod';import {customerSchema,exportIdSchema,digestSchema} from './chatgpt-export.schema';import {variantId} from './primitives';import {presetSchema} from './preset.schema';
+export const buildRequestSchema=z.object({client:customerSchema.shape.client,exportId:exportIdSchema,revision:digestSchema}).strict();
+export const buildReportSchema=z.object({schemaVersion:z.literal('1.0'),client:customerSchema.shape.client,exportId:exportIdSchema,revision:digestSchema,buildId:digestSchema,inputHash:digestSchema,variants:z.array(z.object({variant:variantId,preset:presetSchema,pages:z.number().int().positive(),files:z.number().int().positive(),bytes:z.number().int().positive(),digest:digestSchema}).strict()).min(1).max(3),createdAt:z.string()}).strict();
+export type BuildReport=z.infer<typeof buildReportSchema>;
