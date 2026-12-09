@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';import {mkdir,readFile,writeFile,rename,rm,appendFile,stat,lstat} from 'node:fs/promises';import {join,resolve,basename} from 'node:path';import {slug} from '../../schemas/primitives';import {manifestSchema,sitemapSchema,crawlerConfigSchema,type CrawlConfig,type Manifest} from '../../schemas/ingestion.schema';import {brandSchema} from '../../schemas/brand.schema';import {sectionsSchema} from '../../schemas/sections.schema';import {crawl,CrawlBlocked} from './crawler';import {ingestImage} from './image-analyzer';import {normalizeUrl} from './network';
-export const engineVersion='0.2.0';
+export const engineVersion='0.2.1';
 const digest=(data:Buffer|string)=>createHash('sha256').update(data).digest('hex');
 const json=(data:unknown)=>JSON.stringify(data,null,2)+'\n';
 export async function ingest(options:{root:string,client:string,input:string,config:CrawlConfig,refresh?:boolean},testOrigin?:string){
