@@ -1,0 +1,7 @@
+{
+  "host": "127.0.0.1",
+  "port": 4300,
+  "maxBodyBytes": 14000000,
+  "maxLogChars": 24000,
+  "jobTimeoutMs": 1800000
+}

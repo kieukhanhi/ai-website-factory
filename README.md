@@ -1,3 +1,7 @@
+# AI Website Factory — Cổng tiếp nhận khách hàng
+
+**Để sử dụng nhà máy qua giao diện:** `npm install`, `npx playwright install chromium`, `npm run admin`, mở http://127.0.0.1:4300. Nhập URL hoặc ảnh, thông tin khách hàng, chọn thu thập hoặc tạo demo bằng AI. Không cần Apache/MySQL. `npm run dev` vẫn là renderer website mẫu, không phải trang quản trị. Xem [hướng dẫn dashboard](packages/admin/README.md).
+
 # AI Website Factory — GĐ1 v0.1.0
 
 Fresh GitHub implementation of the approved GĐ1: JSON → Zod validation → fixed Astro section registry → static site. No LLM calls, crawler, QC engine or deployment yet. Only synthetic fixture data is included. GitHub Pages is planned for GĐ4 behind Deployer.

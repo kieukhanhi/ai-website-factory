@@ -27,7 +27,9 @@
     "hosting:setup": "tsx scripts/hosting-setup.ts",
     "deploy": "tsx scripts/deploy.ts",
     "cleanup": "tsx scripts/cleanup.ts",
-    "test:gd4": "vitest run --config vitest.gd4.config.ts"
+    "test:gd4": "vitest run --config vitest.gd4.config.ts",
+    "admin": "tsx scripts/admin.ts",
+    "test:admin": "vitest run --config vitest.admin.config.ts"
   },
   "dependencies": {
     "astro": "^5.16.0",
