@@ -1,0 +1,14 @@
+{
+  "provider": "github-pages",
+  "repository": "kieukhanhi/ai-website-demos",
+  "branch": "main",
+  "ttlDays": 30,
+  "waitTimeoutMs": 180000,
+  "pollIntervalMs": 4000,
+  "apiTimeoutMs": 30000,
+  "maxFiles": 1500,
+  "maxFileBytes": 20000000,
+  "maxBuildBytes": 100000000,
+  "maxSiteBytes": 850000000,
+  "conflictRetries": 2
+}

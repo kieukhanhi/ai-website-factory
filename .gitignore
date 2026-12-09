@@ -25,3 +25,6 @@ clients/_example/variants/*/pages/
 clients/_example/variants/*/public/
 clients/_example/.composition.lock/
 clients/_example/composition*/
+
+clients/_example/deployments/
+clients/_example/.deploy.lock/

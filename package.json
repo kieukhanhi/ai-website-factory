@@ -1,6 +1,6 @@
 {
   "name": "ai-website-factory",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -23,7 +23,11 @@
     "test:ingestion": "vitest run --config vitest.ingestion.config.ts",
     "test:ingestion:public": "tsx scripts/ingestion-smoke.ts",
     "factory": "tsx scripts/factory.ts",
-    "test:gd3": "vitest run --config vitest.gd3.config.ts"
+    "test:gd3": "vitest run --config vitest.gd3.config.ts",
+    "hosting:setup": "tsx scripts/hosting-setup.ts",
+    "deploy": "tsx scripts/deploy.ts",
+    "cleanup": "tsx scripts/cleanup.ts",
+    "test:gd4": "vitest run --config vitest.gd4.config.ts"
   },
   "dependencies": {
     "astro": "^5.16.0",
