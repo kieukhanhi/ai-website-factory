@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "requireConfirmedLogoForUrl": true,
+  "minLogoWidth": 16,
+  "minLogoHeight": 12,
+  "minVisibleRatio": 0.95,
+  "aspectTolerance": 0.05
+}
