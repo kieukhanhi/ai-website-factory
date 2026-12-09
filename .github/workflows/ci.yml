@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -16,13 +16,17 @@ jobs:
           node-version: '22'
       - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
       - name: Collect dependency audit
-        run: npm audit --json > dependency-audit.json || true
+        run: |
+          npm audit --json > dependency-audit.json || true
+          node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('dependency-audit.json','utf8')); console.log(JSON.stringify(a.metadata?.vulnerabilities ?? a.error)); for(const [name,v] of Object.entries(a.vulnerabilities ?? {})) console.log(name, v.severity, JSON.stringify(v.fixAvailable));"
       - run: npm run check
       - run: npm test
       - run: npm run validate
       - run: npm run test:render
       - run: npm run build -- --client _example --variant a
-      - run: npx playwright install --with-deps chromium
+      - name: Install Chromium headless shell
+        run: npx playwright install --only-shell chromium
+        timeout-minutes: 5
       - run: npm run test:e2e
       - run: npm run build-storybook
       - run: npm run thumbnails
