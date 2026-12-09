@@ -1,7 +1,7 @@
 name: Intake Dashboard CI
 on:
   push:
-    branches: ['feat/intake-dashboard','feat/chatgpt-export','feat/chatgpt-import','feat/chatgpt-renderer','feat/chatgpt-dashboard','feat/chatgpt-manual-qc','feat/chatgpt-pages-publish','feat/brand-asset-crawler','feat/brand-asset-library','feat/brand-components','feat/brand-asset-exchange','main']
+    branches: ['feat/intake-dashboard','feat/chatgpt-export','feat/chatgpt-import','feat/chatgpt-renderer','feat/chatgpt-dashboard','feat/chatgpt-manual-qc','feat/chatgpt-pages-publish','feat/brand-asset-crawler','feat/brand-asset-library','feat/brand-components','feat/brand-asset-exchange','feat/brand-render-qc','main']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -9,7 +9,7 @@ permissions:
 jobs:
   dashboard:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +25,7 @@ jobs:
       - run: npm run thumbnails
       - run: npm run test:brand-components
       - run: npm run test:brand-exchange
+      - run: npm run test:brand-qc
       - run: npm run test:export
       - run: npm run test:import
       - run: npm run test:manual-build
@@ -55,4 +56,6 @@ jobs:
             test-results/brand-components-*.png
             test-results/brand-exchange-*.png
             test-results/brand-exchange-catalog.json
+            test-results/brand-qc-*.json
+            test-results/brand-qc-*.png
           if-no-files-found: warn

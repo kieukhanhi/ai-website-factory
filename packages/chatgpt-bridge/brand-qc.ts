@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {safeFile} from '../analysis';
@@ -17,7 +18,7 @@ export async function auditBrand(buildDir:string,pages:Page[],captures:Capture[]
  if(!logo){const message='Thương hiệu: chưa xác nhận logo chính trong kho tài nguyên';if(inputType==='url'&&cfg.requireConfirmedLogoForUrl)issue(message);else warnings.push(message);}
  const widths=[...new Set([...quality.viewports,...(extraWidth?[extraWidth]:[])])],keys=captures.map(c=>c.route+'@'+c.viewport),expected=pages.flatMap(p=>widths.map(w=>p.route+'@'+w));
  if(keys.length!==expected.length||new Set(keys).size!==keys.length||expected.some(k=>!keys.includes(k)))issue('Thương hiệu: thiếu hoặc trùng dữ liệu đo trang / viewport');
- let references=0,realReferences=0,placeholderReferences=0;const verified=new Map<string,boolean>();
+ let references=0,realReferences=0,placeholderReferences=0;const verified=new Map<string,boolean>(),visiblePixels=new Map<string,boolean>();
  for(const c of captures){const p=pages.find(p=>p.route===c.route),key=c.route+'@'+c.viewport;if(!p)continue;
  const checked=renderedImageSchema.array().safeParse(c.images);if(!checked.success){issue(key+': thiếu dữ liệu kiểm tra ảnh đã render');continue;}const images=checked.data;
  for(const i of images)if(!p.sections.some(s=>s.id===i.sectionId))issue(key+': ảnh ngoài section đã khai báo');
@@ -35,8 +36,10 @@ export async function auditBrand(buildDir:string,pages:Page[],captures:Capture[]
  if(isLogo&&!a.logo)issue(label+': thiếu dấu nhận diện logo');
  if(protectedImage){
  if(a.altered)issue(label+': ảnh thương hiệu bị hiệu ứng/biến đổi CSS');
- if(isLogo&&(a.width<cfg.minLogoWidth||a.height<cfg.minLogoHeight))issue(label+': logo quá nhỏ');
  const ratio=a.naturalWidth/Math.max(1,a.naturalHeight),renderRatio=a.width/Math.max(1,a.height),error=Math.abs(renderRatio/Math.max(.0001,ratio)-1);
+ const fitScale=Math.min(a.width/Math.max(1,a.naturalWidth),a.height/Math.max(1,a.naturalHeight),a.fit==='scale-down'?1:Infinity),displayWidth=['contain','scale-down'].includes(a.fit)?a.naturalWidth*fitScale:a.width,displayHeight=['contain','scale-down'].includes(a.fit)?a.naturalHeight*fitScale:a.height;
+ if(isLogo&&(displayWidth<cfg.minLogoWidth||displayHeight<cfg.minLogoHeight))issue(label+': logo quá nhỏ');
+ if(a.fit==='none'&&(a.naturalWidth>a.width+1||a.naturalHeight>a.height+1))issue(label+': ảnh thương hiệu bị cắt do object-fit none');
  // contain/scale-down preserves proportions even with letterboxing; cover may crop.
  if(!['contain','scale-down'].includes(a.fit)&&error>cfg.aspectTolerance)issue(label+': ảnh thương hiệu bị kéo giãn hoặc cắt sai tỷ lệ');
  if(s.variant==='slider'&&(!a.slider||!a.sliderAccessible))issue(label+': banner không thể truy cập trong slider');
@@ -44,6 +47,7 @@ export async function auditBrand(buildDir:string,pages:Page[],captures:Capture[]
  if(asset){if(a.naturalWidth!==asset.width||a.naturalHeight!==asset.height)issue(label+': kích thước ảnh gốc không khớp '+ref.path);
  if(!verified.has(src)){try{const bytes=await readFile(await safeFile(buildDir,asset.src));verified.set(src,bytes.length===asset.bytes&&sha(bytes)===asset.sha256);}catch{verified.set(src,false);}}
  if(!verified.get(src))issue(label+': file ảnh đã bị thay thế hoặc sửa nội dung '+ref.path);
+ else if(protectedImage){if(!visiblePixels.has(src)){const stats=await sharp(await safeFile(buildDir,asset.src),{limitInputPixels:40000000}).stats();visiblePixels.set(src,stats.channels.length<4||stats.channels[3].max>0);}if(!visiblePixels.get(src))issue(label+': file thương hiệu hoàn toàn trong suốt');}
  }
  }
  }
