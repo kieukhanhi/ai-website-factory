@@ -30,7 +30,7 @@ async function measure(root:string,b:BuildReport,variant:string,round=0,baseline
  const v=variantId.parse(variant),recipe=await readRecipe(root,b,v);const qcId=sha(encode({version:3,buildId:b.buildId,variant:v,rubric,quality,brandPolicy})),parent=await ensureDir(join(base(root,b.client),'manual-qc')),p=folder(root,b.client,qcId);
  try{const saved=await readQc(root,b.client,qcId);await loadCapture(root,saved);if(baseline&&saved.baselineId!==baseline.qcId)throw Error('QC baseline mismatch');return saved;}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}
  const stage=join(parent,'.stage-'+randomBytes(8).toString('hex'));await mkdir(stage);
- try{const cap=await capture(await previewFolder(root,b.client,b,v),recipe.pages,join(stage,'shots'),recipe.ctx.manifest.inputType==='image'?recipe.ctx.manifest.pages[0].analysisViewport:undefined,recipe.candidate.mapping.filter(m=>m.variant===v));
+ try{const cap=await capture(await previewFolder(root,b.client,b,v),recipe.pages,join(stage,'shots'),recipe.ctx.manifest.inputType==='image'?recipe.ctx.manifest.pages[0].analysisViewport:undefined);
  const captures=cap.map(c=>({...c,screenshot:basename(c.screenshot),sections:c.sections.map(x=>({...x,crop:x.crop?basename(x.crop):null}))}));const files=[];let total=0;
  for(const name of (await readdir(join(stage,'shots'))).sort()){const bytes=await readFile(join(stage,'shots',name));total+=bytes.length;if(total>100000000)throw Error('QC screenshots exceed 100 MB');files.push({name,sha256:sha(bytes),bytes:bytes.length});}
  const saved=encode({captures,files});await writeFile(join(stage,'captures.json'),saved);
