@@ -3,4 +3,4 @@ import type {Props} from './schema';
 import {url} from '../../../../apps/renderer/src/lib/assets';
 const p=Astro.props as Props;
 ---
-<footer class="footer"><div class="shell footer-inner"><div><strong>{p.brand}</strong><p>{p.copyright}</p></div><nav aria-label="Điều hướng cuối trang">{p.links.map(x=><a href={url(x.href)}>{x.label}</a>)}</nav></div></footer>
+<footer class="footer"><div class="shell footer-inner"><div>{p.logo?<a class="footer-brand-link" href={url('/')} aria-label={p.brand}><img class="brand-logo footer-logo" data-brand-logo src={url(p.logo.src)} alt={p.logo.alt} loading="lazy" decoding="async"/></a>:<strong>{p.brand}</strong>}<p>{p.copyright}</p></div><nav aria-label="Điều hướng cuối trang">{p.links.map(x=><a href={url(x.href)}>{x.label}</a>)}</nav></div></footer>

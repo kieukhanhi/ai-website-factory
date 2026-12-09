@@ -1,0 +1,4 @@
+---
+import type {Props} from './schema';import {url} from '../../../../apps/renderer/src/lib/assets';const p=Astro.props as Props;
+---
+<section class="section soft"><div class="shell"><div class="centered hero slider-intro"><p class="eyebrow">{p.eyebrow}</p><h1>{p.title}</h1><p class="lead">{p.description}</p><a class="button" href={url(p.cta.href)}>{p.cta.label}</a></div><p class="slider-hint">Vuốt ngang hoặc dùng phím mũi tên để xem thêm ảnh.</p><div class="brand-slider" role="region" aria-label="Bộ ảnh banner" tabindex="0">{p.slides.map((s,i)=><figure class="brand-slide"><img src={url(s.image.src)} alt={s.image.alt} loading={i===0?'eager':'lazy'} decoding="async"/>{s.caption&&<figcaption>{s.caption}</figcaption>}</figure>)}</div></div></section>

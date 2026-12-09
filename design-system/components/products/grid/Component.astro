@@ -1,0 +1,4 @@
+---
+import type {Props} from './schema';import {url} from '../../../../apps/renderer/src/lib/assets';const p=Astro.props as Props;
+---
+<section class="section"><div class="shell"><h2>{p.title}</h2><p class="lead">{p.description}</p><div class="product-grid">{p.items.map(x=><article class="service product-card"><img class="product-image" src={url(x.image.src)} alt={x.image.alt} loading="lazy" decoding="async"/><div><h3>{x.title}</h3><p>{x.description}</p></div></article>)}</div></div></section>

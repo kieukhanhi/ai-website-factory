@@ -8,6 +8,8 @@ import C4 from '../../../../design-system/components/services/grid-3/Component.a
 import C5 from '../../../../design-system/components/services/list/Component.astro';
 import C6 from '../../../../design-system/components/contact/information/Component.astro';
 import C7 from '../../../../design-system/components/footer/compact/Component.astro';
+import C8 from '../../../../design-system/components/hero/slider/Component.astro';
+import C9 from '../../../../design-system/components/products/grid/Component.astro';
 const {section:s}=Astro.props as {section:Section};
 ---
 <div id={s.id} data-section={s.type} data-variant={s.variant} class="section-wrap"><span class="review-label" aria-hidden="true">{s.id}</span>
@@ -19,4 +21,6 @@ const {section:s}=Astro.props as {section:Section};
 {s.type==='services' && s.variant==='list' && <C5 {...s.props}/>}
 {s.type==='contact' && s.variant==='information' && <C6 {...s.props}/>}
 {s.type==='footer' && s.variant==='compact' && <C7 {...s.props}/>}
+{s.type==='hero' && s.variant==='slider' && <C8 {...s.props}/>}
+{s.type==='products' && s.variant==='grid' && <C9 {...s.props}/>}
 </div>
