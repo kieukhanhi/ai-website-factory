@@ -6,7 +6,7 @@ import type {AssetObservation,CrawlConfig} from '../../schemas/ingestion.schema'
 const hash=(b:Buffer|string)=>createHash('sha256').update(b).digest('hex');
 type Kind=AssetObservation['kind'];type Role=AssetObservation['role'];
 type Box=NonNullable<AssetObservation['bbox']>;
-export type Candidate={source:string,kind:Kind,role:Role,priority:number,placement?:AssetObservation['placement'],bannerScore?:number,alt:string,viewport?:number,bbox?:Box,payload?:string,shot?:string};
+export type Candidate={source:string,kind:Kind,role:Role,priority:number,placement?:AssetObservation['placement'],bannerScore?:number,sourceSectionIds?:string[],alt:string,viewport?:number,bbox?:Box,payload?:string,shot?:string};
 type Raw=Omit<Candidate,'source'|'shot'|'viewport'> & {url:string};
 export type ImageResponse={body:Buffer,mime:string};
 const imageMime=/^image\/(?:png|jpeg|webp|gif|avif|bmp|tiff|svg\+xml)(?:;|$)/i;
@@ -17,12 +17,19 @@ export async function readImageResponse(r:Response,cfg:CrawlConfig):Promise<Imag
  try{const body=await r.body();return body.length&&body.length<=cfg.maxImageBytes?{body,mime}:null;}catch{return null;}
 }
 /** Browser observations, not HTML guesses. Only bounded, displayed images or explicit lazy/slide URLs. */
-export async function discoverAssets(page:Page,cfg:CrawlConfig,viewport:number,shot:string):Promise<Candidate[]>{
- const program=String.raw`(({limit,bytes,height})=>{
+export async function discoverAssets(page:Page,cfg:CrawlConfig,viewport:number,shot:string,pageId?:string):Promise<Candidate[]>{
+ const program=String.raw`(({limit,bytes,height,pageId,viewport,maxSections})=>{
  const found=[];let payloadChars=0;
  const clean=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,200);
  const box=e=>{const b=e.getBoundingClientRect();return {x:Math.round(b.left+scrollX),y:Math.round(b.top+scrollY),width:Math.round(b.width),height:Math.round(b.height)};};
  const shown=e=>{const b=box(e),s=getComputedStyle(e);return b.width>0&&b.height>0&&b.y<height&&s.display!=='none'&&s.visibility!=='hidden'&&s.opacity!=='0';};
+ // Match the extractor's top-level section enumeration, using actual DOM containment.
+ const main=document.querySelector('main,[role=main]')||document.body;
+ const sectionVisible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&s.opacity!=='0';};
+ const top=[...document.querySelectorAll('header,footer,main > section,main > article,main > div,[role=main] > section,[role=main] > div,body > section,body > article')].filter(sectionVisible);
+ const sections=top.filter(e=>!top.some(other=>other!==e&&other.contains(e)&&!other.matches('header,footer'))).slice(0,maxSections);
+ if(!sections.length)sections.push(main);
+ const sourceSectionIds=e=>{if(!pageId)return [];const matches=sections.filter(n=>n===e||n.contains(e));const specific=matches.filter(n=>!matches.some(m=>m!==n&&n.contains(m)));return specific.length===1?[pageId+'-'+viewport+'-s'+(sections.indexOf(specific[0])+1)]:[];};
  const marker=e=>[e.id,e.getAttribute('class'),e.getAttribute('alt'),e.getAttribute('aria-label'),e.getAttribute('title'),e.getAttribute('src'),e.parentElement?.id,e.parentElement?.getAttribute('class')].filter(Boolean).join(' ').slice(0,2000);
  // A banner candidate requires evidence of an actual primary hero/slider region.
  // Image size, file name, metadata and promotional article cards are not sufficient.
@@ -64,7 +71,7 @@ export async function discoverAssets(page:Page,cfg:CrawlConfig,viewport:number,s
  const add=(e,url,kind,payload)=>{if(!url&&!payload)return;if(found.length>=limit*8)return;let src=url||'';if(src&&!src.startsWith('data:')){try{const u=new URL(src,document.baseURI);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return;src=u.href;if(src.length>8192)return;}catch{return;}}
  const p=info(e,src),b=box(e),alt=clean(e.getAttribute('alt')||e.getAttribute('aria-label')||e.getAttribute('title'));if(src.startsWith('data:')){if(!/^data:image\/(?:png|jpeg|webp|gif|avif|bmp|tiff|svg\+xml)(?:;|,)/i.test(src))return;payload=src;src='';}
  if(payload){if(payload.length>bytes*1.4||payloadChars+payload.length>bytes*2)return;payloadChars+=payload.length;}
- found.push({url:src,kind,...p,alt,bbox:b,payload});
+ found.push({url:src,kind,...p,alt,bbox:b,payload,sourceSectionIds:kind==='metadata'?[]:sourceSectionIds(e)});
  };
  const lazy=(e,attrs)=>{for(const a of attrs){const v=e.getAttribute(a);if(v&&v.trim())add(e,v.trim(),'lazy');}};
  const bg=(e,s)=>{for(const match of s.backgroundImage.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi)){const u=(match[1]||match[2]||match[3]||'').trim();if(u)add(e,u,'background');}};
@@ -85,7 +92,7 @@ export async function discoverAssets(page:Page,cfg:CrawlConfig,viewport:number,s
  for(const meta of document.querySelectorAll('meta[property="og:image"],meta[name="twitter:image"]')){const url=meta.content;if(url){const before=found.length;add(document.body,url,'metadata');if(found.length>before){const last=found.at(-1);last.role='image';last.priority=25;last.placement='metadata';last.bannerScore=undefined;last.bbox=undefined;}}}
  return found.sort((a,b)=>b.priority-a.priority).slice(0,limit);
  })`;
- const raw=await page.evaluate<Raw[]>(program+'('+JSON.stringify({limit:Math.min(cfg.maxAssets*4,2000),bytes:cfg.maxImageBytes,height:cfg.maxHeight})+')');
+ const raw=await page.evaluate<Raw[]>(program+'('+JSON.stringify({limit:Math.min(cfg.maxAssets*4,2000),bytes:cfg.maxImageBytes,height:cfg.maxHeight,pageId,viewport,maxSections:cfg.maxSections})+')');
  return raw.map(r=>{const {url,payload,...rest}=r;const source=url||page.url().split('#')[0]+'#factory-'+(r.kind==='inline-svg'?'svg':'data')+'-'+hash(payload||'').slice(0,24);return {...rest,source,payload,viewport,shot};});
 }
 /** Decode only image data URLs, never store their payload as a source string. */
