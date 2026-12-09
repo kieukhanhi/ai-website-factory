@@ -1,0 +1,5 @@
+{
+  "maxBytes": 2000000,
+  "maxIssues": 80,
+  "schemaRetries": 2
+}
