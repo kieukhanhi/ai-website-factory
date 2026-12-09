@@ -70,3 +70,24 @@ export async function acceptQcTrial(root:string,client:string,id:string,onLog:(s
  const dir=join(base(root,client),'imports',baseline.exportId),reports=join(base(root,client),'reports');
  try{const ir=await importDesign(root,{client,exportId:trial.exportId,text:encode(recipe.design)},trial.inputHash);if(ir.status!=='validated'||ir.accepted?.revision!==trial.revision)throw Error('Trial import mismatch');const b=await buildImported(root,{client,exportId:trial.exportId,revision:trial.revision},trial.inputHash,onLog,runner);if(b.buildId!==trial.buildId)throw Error('Renderer changed since QC; measure again');await appendFile(join(reports,'factory.log'),encode({stage:'manual-qc-accept',qcId:id,previousBuild:baseline.buildId,buildId:b.buildId}));return {build:b,importReport:ir};}catch(e){await atomic(join(dir,'report.json'),old);await atomic(join(reports,'chatgpt-import.json'),old);await atomic(join(reports,'chatgpt-build.json'),baseline.build);throw e;}
 }
+
+/** Publication gate: never trust a status label alone. Recompute from stored verified evidence and review. */
+export async function requireManualPublish(root:string,client:string,id:string,buildId:string,variant:string){
+ const s=await readQc(root,client,id),current=await getBuildReport(root,client);
+ if(!current||s.buildId!==buildId||current.buildId!==buildId||s.variant!==variant||!isDeepStrictEqual(current,s.build))throw Error('QC không thuộc bản build/ phương án hiện tại');
+ const baseline=await assertCurrent(root,s);if(baseline.qcId!==s.qcId)throw Error('Bản thử chưa được duyệt');
+ if(s.qcId!==sha(encode({version:1,buildId,variant,rubric,quality})))throw Error('Rubric hoặc cấu hình QC đã thay đổi; đo lại');
+ if(s.status!=='passed'||!s.reviewed||s.reviewed.score<rubric.threshold||s.reviewed.critical.length)throw Error('QC phải đạt ngưỡng và không có lỗi nghiêm trọng');
+ const r=await readRecipe(root,current,variant),cap=await loadCapture(root,s);
+ const expectedWidths=[...new Set([...quality.viewports,...(r.ctx.manifest.inputType==='image'?[r.ctx.manifest.pages[0].analysisViewport]:[])])];
+ const keys=cap.map(c=>c.route+'@'+c.viewport),expected=r.pages.flatMap(p=>expectedWidths.map(w=>p.route+'@'+w));
+ if(keys.length!==expected.length||new Set(keys).size!==keys.length||expected.some(k=>!keys.includes(k)))throw Error('Thiếu ảnh đo QC');
+ for(const c of cap){const p=r.pages.find(p=>p.route===c.route)!;const ids=c.sections.map(x=>x.id);if(ids.length!==p.sections.length||new Set(ids).size!==ids.length||p.sections.some(x=>!ids.includes(x.id)))throw Error('Thiếu section đo QC');}
+ const v=await data(folder(root,client,id),'review.json',manualReviewSchema);
+ if(!sameIdentity(s,v)||v.pages.length!==r.pages.length)throw Error('Sai đánh giá QC');
+ const reviews:Record<string,Review>={};for(const p of v.pages){const page=r.pages.find(x=>x.route===p.route);if(!page||reviews[p.route])throw Error('Sai hoặc trùng route QC');const ids=p.review.sections.map(x=>x.id);if(ids.length!==page.sections.length||new Set(ids).size!==ids.length||page.sections.some(x=>!ids.includes(x.id)))throw Error('Sai section QC');reviews[p.route]=p.review;}
+ const local=await score(r.candidate.siteSpec,cap,r.candidate.mapping,variant,r.ingestion,{},r.ctx.manifest.pages[0].analysisViewport);
+ const reviewed=await score(r.candidate.siteSpec,cap,r.candidate.mapping,variant,r.ingestion,reviews,r.ctx.manifest.pages[0].analysisViewport);
+ if(!isDeepStrictEqual(local,s.local)||!isDeepStrictEqual(reviewed,s.reviewed)||reviewed.score<rubric.threshold||reviewed.critical.length||local.critical.length)throw Error('Kết quả QC không còn hợp lệ');
+ return {session:s,build:current,pages:r.pages,reviewHash:sha(encode(v)),sourceDir:await previewFolder(root,client,current,variant)};
+}
