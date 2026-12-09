@@ -3,7 +3,7 @@ import {join} from 'node:path';
 import {createHash,randomBytes} from 'node:crypto';
 import sharp from 'sharp';
 import {slug} from '../../schemas/primitives';
-import {manifestSchema,type Asset} from '../../schemas/ingestion.schema';
+import {manifestSchema,type Asset,type AssetObservation} from '../../schemas/ingestion.schema';
 import {brandSchema} from '../../schemas/brand.schema';
 import {assetMutationSchema,libraryAssetId,libraryStateSchema,type LibraryState,type AssetCategory} from '../../schemas/brand-library.schema';
 import crawler from '../../config/crawler.json';
@@ -23,21 +23,30 @@ async function context(root:string,client:string){
  let stored:LibraryState|undefined;
  try{await checkedDir(folder);stored=libraryStateSchema.parse(JSON.parse((await checkedFile(file,2000000)).toString('utf8')));if(stored.client!==c)throw Error('Wrong library customer');}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}
  const initial:LibraryState=stored??{schemaVersion:'1.0',client:c,sourceDigest,logoId:null,bannerIds:[],overrides:[],uploads:[]};
- const assets=new Map<string,{asset:Asset,origin:'crawl'|'upload',name:string,category:AssetCategory,pages:string[],alt:string}>();
+ const assets=new Map<string,{asset:Asset,origin:'crawl'|'upload',name:string,category:AssetCategory,pages:string[],alt:string,placement?:AssetObservation['placement'],bannerScore?:number,homeBannerScore?:number}>();
  for(const a of manifest.assets){checkAsset(a,'assets');if(assets.has(a.id))throw Error('Duplicate crawler asset');assets.set(a.id,{asset:a,origin:'crawl',name:a.id,category:brand.logoAssetId===a.id?'logo':'other',pages:[],alt:''});}
  const priority:Record<AssetCategory,number>={logo:4,banner:3,product:2,company:2,team:2,other:1,icon:0};
  const skipped:{pageId:string,role:string,source:string,reason:string}[]=[];
  function displaySource(s:string){try{const u=new URL(s);if(!['http:','https:'].includes(u.protocol))return 'Nguồn ảnh';return u.origin+u.pathname;}catch{return s.slice(0,180);}}
  for(const p of manifest.pages){for(const id of p.assetIds){const item=assets.get(id);if(item&&!item.pages.includes(p.id))item.pages.push(p.id);}
  for(const o of p.assetObservations??[]){if(o.status==='skipped'&&(o.role==='logo'||o.role==='banner')&&skipped.length<100)skipped.push({pageId:p.id,role:o.role,source:displaySource(o.source),reason:o.reason??'Không tải được'});
- const item=o.assetId?assets.get(o.assetId):undefined;if(!item||o.status!=='captured')continue;const cat:AssetCategory=o.role==='image'?'other':o.role;if(priority[cat]>priority[item.category])item.category=cat;if(o.alt&&!item.alt)item.alt=o.alt;}}
+ const item=o.assetId?assets.get(o.assetId):undefined;if(!item||o.status!=='captured')continue;const cat:AssetCategory=o.role==='image'?'other':o.role;if(priority[cat]>priority[item.category])item.category=cat;if(o.alt&&!item.alt)item.alt=o.alt;
+ const placement=manifest.engineVersion==='0.2.3'?(o.placement??(o.kind==='metadata'?'metadata':undefined)):undefined;
+ const rank=(value:AssetObservation['placement'])=>value==='hero'||value==='slider'?4:value==='header'||value==='footer'?3:value==='article'||value==='content'?2:value==='metadata'?1:0;
+ if(rank(placement)>rank(item.placement))item.placement=placement;
+ if(o.role==='banner'&&(placement==='hero'||placement==='slider')&&o.bannerScore!==undefined){item.bannerScore=Math.max(item.bannerScore??0,o.bannerScore);if(p.type==='home')item.homeBannerScore=Math.max(item.homeBannerScore??0,o.bannerScore);}}}
  for(const a of initial.uploads){checkAsset(a,'uploads');const existing=assets.get(a.id);if(existing){if(existing.asset.sha256!==a.sha256)throw Error('Asset ID collision');continue;}assets.set(a.id,{asset:a,origin:'upload',name:a.name,category:'other',pages:[],alt:''});}
  const changed=initial.sourceDigest!==sourceDigest,valid=(id:string)=>assets.has(id);
  // Source refresh preserves uploaded files and classifications of surviving assets.
  // Explicit brand choices must be reconfirmed after a changed source snapshot.
  const normalized=libraryStateSchema.parse({...initial,sourceDigest,logoId:changed?null:initial.logoId&&valid(initial.logoId)?initial.logoId:null,bannerIds:changed?[]:initial.bannerIds.filter(valid),overrides:initial.overrides.filter(x=>valid(x.id))});
- const view=()=>{const overrides=new Map(normalized.overrides.map(o=>[o.id,o]));const items=[...assets.values()].map(x=>{const o=overrides.get(x.asset.id);return {id:x.asset.id,name:x.name,origin:x.origin,category:o?.category??x.category,excluded:o?.excluded??false,width:x.asset.width,height:x.asset.height,bytes:x.asset.bytes,source:x.origin==='crawl'?displaySource(x.asset.source):'Tải lên thủ công',pages:x.pages,alt:x.alt};});
- return {client:c,revision:sha(encode(normalized)),sourceChanged:changed,sourceDigest,logoId:normalized.logoId,bannerIds:normalized.bannerIds, suggestedLogoId:brand.logoAssetId&&valid(brand.logoAssetId)?brand.logoAssetId:null,items,skipped,warnings:brand.warnings??[],colors:brand.colors,fonts:brand.fonts,engineVersion:manifest.engineVersion};};
+ const view=()=>{const overrides=new Map(normalized.overrides.map(o=>[o.id,o]));const items=[...assets.values()].map(x=>{const o=overrides.get(x.asset.id);return {id:x.asset.id,name:x.name,origin:x.origin,category:o?.category??x.category,excluded:o?.excluded??false,width:x.asset.width,height:x.asset.height,bytes:x.asset.bytes,source:x.origin==='crawl'?displaySource(x.asset.source):'Tải lên thủ công',pages:x.pages,alt:x.alt,...(x.placement?{placement:x.placement}:{}),...(x.bannerScore!==undefined?{bannerScore:x.bannerScore}:{})};});
+ const ranked=items.filter(x=>!x.excluded&&x.category==='banner'&&x.id!==normalized.logoId&&x.id!==brand.logoAssetId&&(assets.get(x.id)?.homeBannerScore??0)>0).sort((a,b)=>(assets.get(b.id)!.homeBannerScore??0)-(assets.get(a.id)!.homeBannerScore??0)||b.width*b.height-a.width*a.height||a.id.localeCompare(b.id));
+ // Query-driven responsive image variants of the same source path are one
+ // suggestion, not multiple slides. Keep every original asset selectable.
+ const seenSources=new Set<string>(),suggestedBannerIds:string[]=[];
+ for(const x of ranked){const raw=assets.get(x.id)!.asset.source;const key=/#factory-(?:svg|data)-[a-f0-9]+$/.test(raw)?raw:x.source;if(seenSources.has(key))continue;seenSources.add(key);suggestedBannerIds.push(x.id);if(suggestedBannerIds.length>=12)break;}
+ return {client:c,suggestedBannerIds,revision:sha(encode(normalized)),sourceChanged:changed,sourceDigest,logoId:normalized.logoId,bannerIds:normalized.bannerIds, suggestedLogoId:brand.logoAssetId&&valid(brand.logoAssetId)?brand.logoAssetId:null,items,skipped,warnings:brand.warnings??[],colors:brand.colors,fonts:brand.fonts,engineVersion:manifest.engineVersion};};
  return {base,ingestion,folder,file,normalized,assets,view};
 }
 export async function listAssets(root:string,client:string){return (await context(root,client)).view();}
@@ -85,10 +94,10 @@ export async function mutateAssets(root:string,input:unknown){
 /** Snapshot for manual exchange. All image reads are pinned to this exact catalog and validated bytes. */
 export async function exchangeAssets(root:string,client:string){
  const c=await context(root,client),v=c.view(),items=v.items.filter(x=>!x.excluded).map(x=>{
- const a=c.assets.get(x.id)!.asset;return {id:x.id,src:'images/'+x.id+'.webp',thumbnail:'asset-thumbnails/'+x.id+'.png',width:x.width,height:x.height,bytes:x.bytes,sha256:a.sha256,category:x.category,origin:x.origin,pages:x.pages,name:x.name,alt:x.alt,source:x.source};
+ const a=c.assets.get(x.id)!.asset;return {id:x.id,src:'images/'+x.id+'.webp',thumbnail:'asset-thumbnails/'+x.id+'.png',width:x.width,height:x.height,bytes:x.bytes,sha256:a.sha256,category:x.category,origin:x.origin,pages:x.pages,name:x.name,alt:x.alt,source:x.source,...(x.placement?{placement:x.placement}:{}),...(x.bannerScore!==undefined?{bannerScore:x.bannerScore}:{})};
  });
  const available=new Set(items.map(x=>x.id));if(v.logoId&&!available.has(v.logoId)||v.bannerIds.some(id=>!available.has(id)))throw Error('Lựa chọn thương hiệu không hợp lệ');
- const selection={revision:v.revision,logoId:v.logoId,bannerIds:v.bannerIds,suggestedLogoId:v.suggestedLogoId&&available.has(v.suggestedLogoId)?v.suggestedLogoId:null,items};
+ const selection={revision:v.revision,logoId:v.logoId,bannerIds:v.bannerIds,suggestedLogoId:v.suggestedLogoId&&available.has(v.suggestedLogoId)?v.suggestedLogoId:null,...(v.engineVersion==='0.2.3'?{suggestedBannerIds:v.suggestedBannerIds.filter(id=>available.has(id))}:{}),items};
  const read=async(id:string)=>{if(!available.has(id))throw Error('Ảnh đã loại hoặc không thuộc kho');const x=c.assets.get(id)!;const folder=x.origin==='crawl'?await checkedDir(join(c.ingestion,'assets')):await checkedDir(join(await checkedDir(c.folder),'uploads'));const b=await checkedFile(join(folder,x.asset.sha256+'.webp'),crawler.maxImageBytes);if(b.length!==x.asset.bytes||sha(b)!==x.asset.sha256)throw conflict('Ảnh đã thay đổi hoặc hỏng');return b;};
  const assertCurrent=async()=>{if((await listAssets(root,client)).revision!==v.revision)throw conflict('Kho ảnh đã thay đổi. Hãy Export lại.');};
  return {selection,read,assertCurrent};

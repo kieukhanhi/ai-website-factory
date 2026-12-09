@@ -1,7 +1,7 @@
 name: Brand public acceptance
 on:
   push:
-    branches: ['feat/brand-real-acceptance']
+    branches: ['feat/brand-real-acceptance','feat/banner-context']
   workflow_dispatch:
 permissions:
   contents: read
