@@ -1,0 +1,7 @@
+{
+  "maxBytes": 100000000,
+  "maxFiles": 1800,
+  "maxImageBytes": 20000000,
+  "maxTextBytes": 1500000,
+  "thumbnailWidth": 1440
+}
