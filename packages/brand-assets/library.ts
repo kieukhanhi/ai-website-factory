@@ -45,7 +45,7 @@ async function context(root:string,client:string){
  // Query-driven responsive image variants of the same source path are one
  // suggestion, not multiple slides. Keep every original asset selectable.
  const seenSources=new Set<string>(),suggestedBannerIds:string[]=[];
- for(const x of ranked){const key=x.source;if(seenSources.has(key))continue;seenSources.add(key);suggestedBannerIds.push(x.id);if(suggestedBannerIds.length>=12)break;}
+ for(const x of ranked){const raw=assets.get(x.id)!.asset.source;const key=/#factory-(?:svg|data)-[a-f0-9]+$/.test(raw)?raw:x.source;if(seenSources.has(key))continue;seenSources.add(key);suggestedBannerIds.push(x.id);if(suggestedBannerIds.length>=12)break;}
  return {client:c,suggestedBannerIds,revision:sha(encode(normalized)),sourceChanged:changed,sourceDigest,logoId:normalized.logoId,bannerIds:normalized.bannerIds, suggestedLogoId:brand.logoAssetId&&valid(brand.logoAssetId)?brand.logoAssetId:null,items,skipped,warnings:brand.warnings??[],colors:brand.colors,fonts:brand.fonts,engineVersion:manifest.engineVersion};};
  return {base,ingestion,folder,file,normalized,assets,view};
 }

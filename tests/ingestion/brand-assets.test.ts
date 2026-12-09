@@ -1,3 +1,5 @@
+import {brandExchange,validateBrandSections} from '../../packages/chatgpt-bridge/brand-exchange';
+import {sectionSchema} from '../../schemas/page.schema';
 import {listAssets,mutateAssets} from '../../packages/brand-assets/library';
 import {it,expect} from 'vitest';import http from 'node:http';import {mkdtemp,readFile,rm,mkdir,writeFile} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';import {createHash} from 'node:crypto';import sharp from 'sharp';import {ingest} from '../../packages/ingestion';import {crawlerConfigSchema,manifestSchema} from '../../schemas/ingestion.schema';import {brandSchema} from '../../schemas/brand.schema';import config from '../../config/crawler.json';
 const cfg=crawlerConfigSchema.parse({...config,maxPages:1,settleMs:250,maxScrollSteps:12,timeoutMs:10000});
@@ -44,8 +46,10 @@ it('separates main hero/slider from large editorial cards and social metadata, r
  expect(get('shared').placement).toBe('content');expect(get('large').role).toBe('image');expect(get('late').role).toBe('image');
  let v=await listAssets(root,'context');expect(v.bannerIds).toEqual([]);expect(new Set(v.suggestedBannerIds)).toEqual(new Set([get('hero').assetId,get('slide').assetId]));
  expect(v.items.find(a=>a.id===get('og').assetId)?.category).toBe('other');expect(v.items.find(a=>a.id===get('article').assetId)?.placement).toBe('article');
+ const checkHero=async(id:string)=>{const ctx=await brandExchange(root,'context'),issues:string[]=[];const s=sectionSchema.parse({id:'S1',type:'hero',variant:'centered',props:{eyebrow:'Fixture',title:'Hero',description:'Fixture content',cta:{label:'Home',href:'/'},image:{src:'images/'+id+'.webp',alt:'Source photo'}}});validateBrandSections(ctx,[s],'/', 'sections',(_p,code)=>issues.push(code));return issues;};
+ expect(await checkHero(get('article').assetId!)).toContain('banner_context');expect(await checkHero(get('og').assetId!)).toContain('banner_context');expect(await checkHero(get('hero').assetId!)).not.toContain('banner_context');
  v=await mutateAssets(root,{client:'context',revision:v.revision,operation:{type:'exclude',id:get('hero').assetId,excluded:true}});expect(v.suggestedBannerIds).not.toContain(get('hero').assetId);
- v=await mutateAssets(root,{client:'context',revision:v.revision,operation:{type:'banners',ids:[get('article').assetId]}});expect(v.bannerIds).toEqual([get('article').assetId]);expect(v.suggestedBannerIds).not.toContain(get('article').assetId);
+ v=await mutateAssets(root,{client:'context',revision:v.revision,operation:{type:'banners',ids:[get('article').assetId]}});expect(v.bannerIds).toEqual([get('article').assetId]);expect(v.suggestedBannerIds).not.toContain(get('article').assetId);expect(await checkHero(get('article').assetId!)).toEqual([]);
  await mkdir('test-results',{recursive:true});await writeFile('test-results/banner-context-fixture.json',JSON.stringify({observations,library:v},null,2));
  }finally{await new Promise<void>(r=>server.close(()=>r()));await rm(root,{recursive:true,force:true});}
 });
