@@ -28,21 +28,22 @@ export async function compose(root:string,dir:string,stage:string,client:string,
  const allowedImages=['images/office.svg','images/team.svg',...assetMap.keys()];const allowed=new Set(p.sections.map(s=>s.sourceId));total+=allowed.size;
  const forced=p.sections.map(s=>{const visual=matches.find(x=>x.sourceId===s.sourceId);if(visual)return {sourceId:s.sourceId,componentId:visual.componentId,missing:visual.missing};const type=registry.some(r=>r.type===s.type)?s.type:fallback[s.type]||'about';return {sourceId:s.sourceId,type,missing:type!==s.type};});
  const schema=planSchema.superRefine((plan,ctx)=>{
- const seen=new Set<string>();const add=(message:string)=>ctx.addIssue({code:z.ZodIssueCode.custom,message});
- for(const item of plan.sections){const s=item.section;for(const id of item.sourceIds){if(!allowed.has(id)||seen.has(id))add('Unknown or duplicate source ID '+id);seen.add(id);const rule=forced.find(f=>f.sourceId===id);if(rule&&('componentId' in rule?rule.componentId!==s.type+'-'+s.variant:rule.type!==s.type))add('Source match mismatch '+id);}
+ const seen=new Set<string>();const sectionIds=new Set(plan.sections.map(x=>x.section.id));const add=(message:string)=>ctx.addIssue({code:z.ZodIssueCode.custom,message});
+ if(sectionIds.size!==plan.sections.length)add('Duplicate section ID');
+ for(const item of plan.sections){const s=item.section;if(spec.inputType==='image'&&item.sourceIds.length>1)add('One output section per screenshot source');for(const id of item.sourceIds){if(!allowed.has(id)||seen.has(id))add('Unknown or duplicate source ID '+id);seen.add(id);const rule=forced.find(f=>f.sourceId===id);if(rule&&('componentId' in rule?rule.componentId!==s.type+'-'+s.variant:rule.type!==s.type))add('Source match mismatch '+id);}
  if('image' in s.props&&!allowedImages.includes(s.props.image.src))add('Unknown image path');
  if(spec.inputType==='url'&&s.type==='hero'){const expected=candidates.length?rules.hero.withImage:rules.hero.withoutImage;if(s.variant!==expected)add('Hero variant rule: '+expected);}
  if(spec.inputType==='url'&&s.type==='services'){const expected=s.props.items.length<=rules.services.listAtOrBelow?'list':rules.services.otherwise;if(s.variant!==expected)add('Services variant rule: '+expected);}
- const props=s.props;for(const link of [...('links' in props?props.links:[]),...('cta' in props?[props.cta]:[])])if(!allowedRoutes.includes(link.href)&&!/^#S[1-9][0-9]*$/.test(link.href))add('Link not in allowlist');
+ const props=s.props;for(const link of [...('links' in props?props.links:[]),...('cta' in props?[props.cta]:[])])if(!allowedRoutes.includes(link.href)&&!(link.href.startsWith('#')&&sectionIds.has(link.href.slice(1))))add('Link not in allowlist');
  }if(seen.size!==allowed.size)add('Every source section must be represented exactly once');
  if(spec.inputType==='image'){const order=plan.sections.flatMap(s=>s.sourceIds);const expected=p.sections.map(s=>s.sourceId);if(order.join('|')!==expected.join('|'))add('Screenshot source order must be preserved');}
  });
  const input={mode:spec.inputType,industry:spec.industry,tone:spec.tone,preset,recipe:recipe.sections,route:p.route,allowedRoutes,brand:spec.brand,title:p.title,content:p.content.slice(0,cfg.maxTextCharsPerPage),summary:p.summary,sections:p.sections,forced,registry:registry.map(r=>({id:r.id,type:r.type,variant:r.variant,defaults:r.defaults})),allowedImages,sourceAssets:assets.map(a=>({src:'images/'+a.id+'.webp',width:a.width,height:a.height,source:a.source})),variantRules:rules,heroExpected:candidates.length?rules.hero.withImage:rules.hero.withoutImage,placeholderContact:{email:'demo@example.com',phone:'0900 000 000',address:'Thông tin địa chỉ chờ khách hàng xác nhận'}};
  const plan=await llm.generateJson(await prompt(root,'compose-page',input),schema);
  const idMap=new Map<string,string>();for(const item of plan.sections){if(idMap.has(item.section.id))throw Error('Duplicate temporary section ID');idMap.set(item.section.id,'S'+next++);}
- const realText=normalized(p.content+' '+p.summary+' '+p.sections.map(s=>s.summary).join(' '));
+ const realText=normalized(p.content);
  const sections=plan.sections.map(item=>{const s=structuredClone(item.section),old=s.id;s.id=idMap.get(old)!;const props=s.props;
- const links=[...('links' in props?props.links:[]),...('cta' in props?[props.cta]:[])];for(const link of links){if(link.href.startsWith('#'))link.href=idMap.has(link.href.slice(1))?'#'+idMap.get(link.href.slice(1)):'/';}
+ const links=[...('links' in props?props.links:[]),...('cta' in props?[props.cta]:[])];for(const link of links){if(link.href.startsWith('#'))link.href='#'+idMap.get(link.href.slice(1))!;}
  const values=Object.entries(props).filter(([k])=>!['image','links','cta'].includes(k)).flatMap(([,v])=>typeof v==='string'?[v]:Array.isArray(v)?v.flatMap(x=>Object.values(x).filter(y=>typeof y==='string') as string[]):[]);
  const unverified=spec.inputType==='image'||!item.sourceIds.length||values.some(x=>!realText.includes(normalized(x)))||('image' in props&&!assetMap.has(props.image.src));
  if(s.needsClientConfirm||unverified){s.needsClientConfirm=true;flags.push({variant,route:p.route,sectionId:s.id,sourceIds:item.sourceIds,kind:'needsClientConfirm'});}

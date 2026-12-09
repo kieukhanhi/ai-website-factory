@@ -7,7 +7,7 @@ try{
  const client=slug.parse(values.client),cfg=llmConfig(),key=process.env.OPENAI_API_KEY;if(!key)throw Error('Set OPENAI_API_KEY in .env');
  if(!values['skip-ingest']){const r=await ingest({root,client,input:values.input!,config:crawlerConfigSchema.parse({...crawler,...(values['max-pages']?{maxPages:Number(values['max-pages'])}:{})}),refresh:values.refresh});if(r.manifest.status!=='success')throw Error('T1 partial; resolve ingestion errors before T2');}
  const llm=new OpenAiLlm(root,cfg,key,join(root,'clients',client,'reports','costs.json'));
- const result=await generate(root,client,values.industry,llm,cfg);
+ const result=await generate(root,client,values.industry,llm,cfg,values.refresh);
  for(const v of result.variants){const r=spawnSync(process.execPath,[resolve(root,'node_modules/tsx/dist/cli.mjs'),'scripts/run.ts','build','--client',client,'--variant',v.variant],{cwd:root,stdio:'inherit'});if(r.status!==0)throw Error('Build failed: '+v.variant);}
  console.log(JSON.stringify({status:'local-builds-ready',...result,preview:'Run npm run preview -- --client '+client+' --variant a',qc:'Not implemented until GD5',deployment:'Not implemented until GD4'},null,2));
 }catch(e){console.error(String(e));process.exitCode=1;}

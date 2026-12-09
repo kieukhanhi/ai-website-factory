@@ -2,7 +2,7 @@ import {zodToJsonSchema} from 'zod-to-json-schema';import type {ZodType} from 'z
 type Entry={attempt:number,status:string,inputTokens:number,outputTokens:number,cachedInputTokens:number,estimatedUsd:number|null};
 export function strictSchema(schema:ZodType<unknown>){
  const json=zodToJsonSchema(schema,{$refStrategy:'none'}) as Record<string,unknown>;
- const walk=(v:unknown):unknown=>{if(Array.isArray(v))return v.map(walk);if(!v||typeof v!=='object')return v;const o=v as Record<string,unknown>,out:Record<string,unknown>={};for(const k of ['type','enum','const','anyOf','description','items'])if(k in o)out[k]=walk(o[k]);if(o.properties&&typeof o.properties==='object'){out.properties=Object.fromEntries(Object.entries(o.properties).map(([k,val])=>[k,walk(val)]));out.required=Object.keys(o.properties);out.additionalProperties=false;}return out;};
+ const walk=(v:unknown):unknown=>{if(Array.isArray(v))return v.map(walk);if(!v||typeof v!=='object')return v;const o=v as Record<string,unknown>,out:Record<string,unknown>={};for(const k of ['type','enum','anyOf','description','items'])if(k in o)out[k]=walk(o[k]);if('const' in o)out.enum=[o.const];if(o.properties&&typeof o.properties==='object'){out.properties=Object.fromEntries(Object.entries(o.properties).map(([k,val])=>[k,walk(val)]));out.required=Object.keys(o.properties);out.additionalProperties=false;}return out;};
  return walk(json);
 }
 export class OpenAiLlm implements LLM{

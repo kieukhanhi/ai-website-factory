@@ -15,7 +15,7 @@ export async function analyze(root:string,dir:string,industry:string,llm:LLM,cfg
  const data={industry,title:p.title,sourceId:p.id,content:content.slice(0,cfg.maxTextCharsPerPage),brand:e.brand,sections:sections.map(({id,tag,bbox,background,text,images,buttons,links,fontFamily,fontSize})=>({id,tag,bbox,background,text:text?.slice(0,2400)??null,images,buttons,links,fontFamily,fontSize})),imageLabels:shots.map(x=>x.label)};
  const result=await llm.generateJson(await prompt(root,'analyze-site',data),schema,images);
  if(!tone)tone=result.tone;
- pages.push({sourceId:p.id,route:p===e.manifest.pages[0]?'/':'/'+p.id+'/',title:p.title,content,summary:result.summary,sections:result.sections,measurements:sections});
+ pages.push({sourceId:p.id,route:p===e.manifest.pages[0]?'/':'/'+p.id+'/',title:p.title,content,summary:result.summary,sections:sections.map(s=>result.sections.find(x=>x.sourceId===s.id)!),measurements:sections});
  }
  return siteSpecSchema.parse({schemaVersion:'1.0',industry,tone,brand:e.brand,sitemap:e.sitemap,inputType:e.manifest.input.type,pages});
 }
