@@ -28,3 +28,6 @@ Storybook at http://localhost:6006, uses iframe of actual Astro component render
 
 ## Scope / design decisions
 One root npm package, modular directories; npm Workspaces deferred pending approval. Six section types, eight variants. corporate_clean token preset with Vietnamese font fallback; images are synthetic SVG. Noindex default (not an access control). No real client data in public GitHub repo. Data schemas for later phases are provisional. Assets currently restricted to renderer fixture images; T1 will implement client-local asset storage. No production hosting changes. Do not proceed to GĐ2 until acceptance.
+
+## GĐ2 — T1 ingestion
+See [Ingestion README](packages/ingestion/README.md) and [GĐ2 acceptance](docs/GD2-acceptance.md). Run `npm run ingest -- --input <URL-or-image> --client <slug>`. No LLM calls. GĐ2 source is under review.

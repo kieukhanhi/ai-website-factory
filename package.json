@@ -1,6 +1,6 @@
 {
   "name": "ai-website-factory",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -18,13 +18,19 @@
     "storybook": "npm run story:prepare && storybook dev -p 6006",
     "build-storybook": "npm run story:prepare && storybook build -o storybook-static",
     "thumbnails": "npm run story:prepare && tsx scripts/thumbnails.ts",
-    "test:render": "tsx scripts/check-json-render.ts"
+    "test:render": "tsx scripts/check-json-render.ts",
+    "ingest": "tsx scripts/ingest.ts",
+    "test:ingestion": "vitest run --config vitest.ingestion.config.ts",
+    "test:ingestion:public": "tsx scripts/ingestion-smoke.ts"
   },
   "dependencies": {
     "astro": "^5.16.0",
     "zod": "^3.25.0",
     "tailwindcss": "^4.1.0",
-    "@tailwindcss/vite": "^4.1.0"
+    "@tailwindcss/vite": "^4.1.0",
+    "sharp": "^0.34.5",
+    "ipaddr.js": "^2.2.0",
+    "playwright": "^1.56.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
