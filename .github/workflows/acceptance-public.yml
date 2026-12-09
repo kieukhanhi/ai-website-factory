@@ -1,0 +1,38 @@
+name: Public website acceptance
+on:
+  push:
+    branches: ['test/chatgpt-real-acceptance']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    name: Public input - ${{ matrix.site }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [w3c, nps, nasa]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm run check
+      - run: npx playwright install --only-shell chromium
+      - run: npm run thumbnails
+      - name: Actual public input through manual bridge
+        env:
+          OPENAI_API_KEY: ''
+          FACTORY_GITHUB_TOKEN: ''
+          GH_TOKEN: ''
+        run: npx --no-install tsx scripts/acceptance-public.ts ${{ matrix.site }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-acceptance-${{ matrix.site }}
+          path: test-results/acceptance-${{ matrix.site }}/
+          retention-days: 7
+          if-no-files-found: warn
