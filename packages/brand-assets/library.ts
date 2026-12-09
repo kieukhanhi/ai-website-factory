@@ -67,6 +67,7 @@ export async function mutateAssets(root:string,input:unknown){
  const b=await image.rotate().webp({lossless:true}).toBuffer();if(b.length>crawler.maxImageBytes)throw Object.assign(Error('Ảnh sau chuẩn hóa vượt 10 MB'),{status:400});
  const digest=sha(b),id='asset-'+digest.slice(0,20),existing=latest.assets.get(id);
  if(existing&&existing.asset.sha256!==digest)throw Error('Asset ID collision');
+ if((s.logoId===id&&op.category!=='logo')||(s.bannerIds.includes(id)&&op.category!=='banner'))throw conflict('Bỏ chọn logo/banner trước khi đổi nhóm');
  if(!s.uploads.some(x=>x.id===id)){
  if(s.uploads.length>=config.maxUploads||s.uploads.reduce((n,a)=>n+a.bytes,0)+b.length>config.maxUploadTotalBytes)throw conflict('Kho ảnh tải lên đã đạt giới hạn');
  const output=await checkedDir(join(folder,'uploads'),true),file=join(output,digest+'.webp'),m=await sharp(b).metadata();
@@ -76,7 +77,7 @@ export async function mutateAssets(root:string,input:unknown){
  const o=override(id);o.category=op.category;o.excluded=false;
  }
  if(s.logoId&&s.bannerIds.includes(s.logoId))throw conflict('Logo chính không thể đồng thời là banner');
- const valid=libraryStateSchema.parse(s);if(encode(valid)!==encode(latest.normalized)||latest.view().sourceChanged){await atomic(latest.file,valid);const reports=await checkedDir(join(c.base,'reports'));await appendFile(join(reports,'factory.log'),encode({stage:'brand-assets',event:op.type,time:new Date().toISOString(),revision:sha(encode(valid))}));}
+ const valid=libraryStateSchema.parse(s);const fresh=await context(root,p.client);if(fresh.view().revision!==p.revision)throw conflict('Nguồn hoặc kho ảnh đã thay đổi; tải lại');if(encode(valid)!==encode(latest.normalized)||latest.view().sourceChanged){await atomic(latest.file,valid);const reports=await checkedDir(join(c.base,'reports'));await appendFile(join(reports,'factory.log'),encode({stage:'brand-assets',event:op.type,time:new Date().toISOString(),revision:sha(encode(valid))}));}
  return (await context(root,p.client)).view();
  }finally{await rm(lock,{recursive:true,force:true});}
 }

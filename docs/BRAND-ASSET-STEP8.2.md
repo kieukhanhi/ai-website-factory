@@ -1,0 +1,4 @@
+# Bước 8.2 — Kho tài nguyên
+Cập nhật branch feat/brand-asset-library, npm install, npm run admin. Từ hồ sơ đã thu thập chọn Quản lý hình ảnh (01b). Mở ảnh kích thước đầy đủ, lọc/tìm theo nhóm và nguồn, chọn logo chính (không tự xác nhận logo crawler), chọn nhiều banner theo thứ tự, phân loại ảnh sản phẩm/doanh nghiệp/đội ngũ/icon/khác, loại hoặc khôi phục ảnh, upload bổ sung. Xem danh sách lỗi logo/banner.
+Lựa chọn lưu riêng theo khách hàng. Không ghi đè manifest/brand, không xóa ảnh nguồn, không sửa Export/Import, build, QC hoặc deploy. Dữ liệu lựa chọn sẽ được nối vào component và công thức ở bước 8.3–8.4. Source snapshot đổi → yêu cầu chọn lại logo/banner; upload vẫn tồn tại. Upload ảnh tĩnh PNG/JPEG/WebP/AVIF, chưa hỗ trợ upload SVG. Không OpenAI API. Không xuất bản dữ liệu.
+CI: test:brand-library, T1 và tích hợp hồi quy; fixture tổng hợp, không phải URL khách hàng thật. Kiểm thử Windows/Laragon còn cần nghiệm thu.
