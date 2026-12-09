@@ -41,3 +41,6 @@ Use `npm run factory -- --input https://example.com --client demo --industry cor
 
 ## GĐ4 — GitHub Pages
 Separate public demo repository required. See docs/GD4-acceptance.md. `npm run hosting:setup` installs hosting template; configure Pages source GitHub Actions in target repo. `npm run deploy -- --client _example --variant a --confirm-public` builds and deploys without AI. `npm run factory ... --allow-api --publish --confirm-public` opts into hosting after T1–T3. `npm run cleanup -- --expired --confirm-public` removes expired managed demos. Noindex is not privacy. QC starts in GĐ5.
+
+## ChatGPT Bridge — Bước 6
+Dashboard QC & JSON Patch on each manual variant; local measurement, ZIP review exchange and section-scoped trial repair. Read docs/CHATGPT-BRIDGE-STEP6.md. No OpenAI API or public deploy.

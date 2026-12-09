@@ -1,0 +1,18 @@
+{
+  "viewports": [
+    1440,
+    768,
+    390
+  ],
+  "viewportHeight": 900,
+  "maxPageHeight": 20000,
+  "maxImagePixels": 40000000,
+  "timeoutMs": 30000,
+  "repairRounds": 3,
+  "comparisonWidth": 256,
+  "comparisonHeight": 128,
+  "pixelThreshold": 0.1,
+  "deltaEScale": 50,
+  "minContrast": 4.5,
+  "maxVisionSectionsPerCall": 8
+}
