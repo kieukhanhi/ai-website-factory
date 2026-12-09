@@ -1,2 +1,2 @@
-# packages/deployer
-Interface only. GitHub Pages adapter in GĐ4.
+# Deployer — GD4
+Existing Deployer interface unchanged. GitHubPagesDeployer writes only validated Astro static build to separate public repo site/<client>/<variant>, uses Git blobs/tree/commit and non-force ref update; retries two concurrent conflicts. Verifies public revision marker and noindex homepage before returning URL. Same content/TTL is idempotent; new content replaces old files only for matching client+variant. Public marker contains no customer content except slug, revision and expiry. Explicit --confirm-public needed; no deploy by default. Expiry is 30 days on new content unless --expires-at provided. Daily scheduled removal in hosting workflow; manual cleanup/remove supported. Noindex is not private; historic commits, CDN and downloads not erased. No production deployment until live verification and user acceptance.

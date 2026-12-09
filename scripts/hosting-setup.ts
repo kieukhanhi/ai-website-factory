@@ -1,0 +1,7 @@
+import {existsSync} from 'node:fs';import {readFile} from 'node:fs/promises';import {join} from 'node:path';import {root} from '../packages/shared/load';import {pagesConfig,pagesRoot} from '../packages/deployer/github-pages/config';import {GitHubRepository,Conflict} from '../packages/deployer/github-pages/repository';import {blobSha,type Files} from '../packages/deployer/github-pages/build';
+try{if(existsSync(join(root,'.env')))process.loadEnvFile(join(root,'.env'));const cfg=pagesConfig(),store=new GitHubRepository(cfg,process.env.FACTORY_GITHUB_TOKEN||'');await store.checkRepository();
+ const files:Files=new Map();for(const p of ['site/index.html','site/robots.txt','site/.nojekyll','scripts/expire.mjs','.github/workflows/pages.yml','README.md'])files.set(p==='README.md'?'FACTORY-HOSTING.md':p,await readFile(join(root,'hosting/github-pages',p)));
+ let commit='';for(let i=0;i<=cfg.conflictRetries;i++){const snap=await store.snapshot();for(const [p,b] of files){const old=snap.entries.find(e=>e.path===p);if(old&&old.sha!==blobSha(b))throw Error('Setup refuses to overwrite existing '+p+'; review manually');}
+ try{commit=await store.commit(snap,files,[],'chore: initialize factory demo hosting');break;}catch(e){if(!(e instanceof Conflict)||i===cfg.conflictRetries)throw e;}}
+ console.log(JSON.stringify({commit,repository:cfg.repository,expectedRoot:pagesRoot(cfg),next:'Settings > Pages > Source > GitHub Actions; then npm run deploy'},null,2));
+}catch(e){console.error(String(e));process.exitCode=1;}

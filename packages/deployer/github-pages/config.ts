@@ -1,0 +1,6 @@
+import {z} from 'zod';import raw from '../../../config/deployment.json';
+export const configSchema=z.object({provider:z.literal('github-pages'),repository:z.string().regex(/^[A-Za-z0-9-]+\/[A-Za-z0-9_-]+$/),branch:z.literal('main'),ttlDays:z.number().int().min(1).max(365),waitTimeoutMs:z.number().int().min(1000).max(600000),pollIntervalMs:z.number().int().min(50).max(30000),apiTimeoutMs:z.number().int().min(1000).max(120000),maxFiles:z.number().int().positive(),maxFileBytes:z.number().int().positive(),maxBuildBytes:z.number().int().positive(),maxSiteBytes:z.number().int().positive(),conflictRetries:z.literal(2)}).strict().refine(c=>c.repository.split('/')[1].toLowerCase()!=='ai-website-factory','Cannot publish into the factory repository');
+export type PagesConfig=z.infer<typeof configSchema>;
+export function pagesConfig(){return configSchema.parse({...raw,repository:process.env.FACTORY_DEMO_REPO||raw.repository});}
+export function pagesRoot(cfg:PagesConfig){const [owner,repo]=cfg.repository.split('/');if(repo.toLowerCase()===owner.toLowerCase()+'.github.io')throw Error('Only a separate project repository is supported');return 'https://'+owner.toLowerCase()+'.github.io/'+repo+'/';}
+export const basePath=(cfg:PagesConfig,client:string,variant:string)=>new URL(client+'/'+variant+'/',pagesRoot(cfg)).pathname;
