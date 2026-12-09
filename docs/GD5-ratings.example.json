@@ -1,0 +1,29 @@
+{
+  "pairs": [
+    {
+      "id": "pair-1",
+      "automatic": 90,
+      "human": 90
+    },
+    {
+      "id": "pair-2",
+      "automatic": 80,
+      "human": 75
+    },
+    {
+      "id": "pair-3",
+      "automatic": 70,
+      "human": 70
+    },
+    {
+      "id": "pair-4",
+      "automatic": 60,
+      "human": 60
+    },
+    {
+      "id": "pair-5",
+      "automatic": 50,
+      "human": 55
+    }
+  ]
+}

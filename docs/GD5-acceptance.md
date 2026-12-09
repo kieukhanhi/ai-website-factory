@@ -4,3 +4,5 @@
 - JSON-only repair, max 3 attempts, preserve original when worse, reject unsafe paths, keep best, stop on invalid outputs. Local report with evidence and needs-human queue. Validate real OpenAI quality and calibration with 5 user-rated actual pairs before acceptance.
 - New composition source map required for older clients. Run factory --refresh (or --skip-ingest --refresh) with explicit API consent. Do not publish without approved fresh QC report; _example reserved synthetic hosting verification only.
 - Production blockers remain: human calibration, real LLM verification, dependency audit/lockfile, client privacy and crawler isolation. GitHub Pages repo initialized separately; user must enable Pages. No GĐ6 scope.
+
+Calibration input format: docs/GD5-ratings.example.json (illustrative numbers, not results). Copy to a private local file and replace each automatic value with its actual QC score and human value with user's independent rating. Run npm run qc:calibrate -- --input ratings.json --output calibration.json. Reports Pearson, Spearman, mean absolute error, mean bias and pass agreement; no automatic rubric updates. Human approval still required.

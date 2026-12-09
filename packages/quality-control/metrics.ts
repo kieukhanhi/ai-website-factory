@@ -12,7 +12,7 @@ export function ssim(a:Buffer,b:Buffer,w:number,h:number){
 }
 export async function compareImages(a:Buffer|string,b:Buffer|string,w=256,h=128,threshold=.1){
  const normalize=(x:Buffer|string)=>sharp(x,{limitInputPixels:40000000}).flatten({background:'#fff'}).resize(w,h,{fit:'fill'}).toColourspace('srgb').ensureAlpha().raw().toBuffer();
- const [aa,bb]=await Promise.all([normalize(a),normalize(b)]);const mismatch=pixelmatch(aa,bb,null,w,h,{threshold,includeAA:false})/(w*h);return {pixelMismatch:mismatch,ssim:ssim(aa,bb,w,h)};
+ const [aa,bb]=await Promise.all([normalize(a),normalize(b)]);const mismatch=pixelmatch(aa,bb,undefined,w,h,{threshold,includeAA:false})/(w*h);return {pixelMismatch:mismatch,ssim:ssim(aa,bb,w,h)};
 }
 const words=(s:string)=>new Set(s.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]);
 export function contentRecall(reference:string,demo:string){const r=words(reference),d=words(demo);return r.size?100*[...r].filter(x=>d.has(x)).length/r.size:null;}

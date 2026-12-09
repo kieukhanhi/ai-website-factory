@@ -22,3 +22,6 @@ it('real Astro + browser screenshot QC, provisional gate, mock vision repair, st
  const result=await runQuality(root,client,'a',{llm,llmCfg:llmConfig(),repair:true});expect(result.status,json(result)).toBe('passed');expect(result.score).toBeGreaterThanOrEqual(80);expect(patchCalls).toBe(1);expect(result.rounds).toBe(1);await expect(requireQualityPass(root,client,'a')).resolves.toBeUndefined();await writeFile(join(recipe,'page.json'),json({...p,title:'Changed after QC'}));await expect(requireQualityPass(root,client,'a')).rejects.toThrow('stale revision');
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+import {calibrate} from '../../packages/quality-control/calibration';
+it('calibration reports correlations and pass agreement from five independent ratings',()=>{const pairs=[100,90,80,70,60].map((n,i)=>({id:String(i),automatic:n,human:n}));const r=calibrate({pairs});expect(r.pearson).toBeCloseTo(1);expect(r.spearman).toBeCloseTo(1);expect(r.meanAbsoluteError).toBe(0);expect(r.passAgreement).toBe(1);expect(()=>calibrate({pairs:pairs.slice(0,4)})).toThrow();});

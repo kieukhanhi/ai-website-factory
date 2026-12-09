@@ -29,7 +29,8 @@
     "cleanup": "tsx scripts/cleanup.ts",
     "test:gd4": "vitest run --config vitest.gd4.config.ts",
     "qc": "tsx scripts/qc.ts",
-    "test:gd5": "vitest run --config vitest.gd5.config.ts"
+    "test:gd5": "vitest run --config vitest.gd5.config.ts",
+    "qc:calibrate": "tsx scripts/calibrate.ts"
   },
   "dependencies": {
     "astro": "^5.16.0",
