@@ -1,4 +1,4 @@
-import {z} from 'zod';import {setTimeout as sleep} from 'node:timers/promises';import {slug,variantId} from '../../../schemas/primitives';import type {Deployer,DeployRequest,Deployment} from '../interface';import {basePath,pagesRoot,type PagesConfig} from './config';import {collectBuild,revision,blobSha,type Files} from './build';import {Conflict,type RepositoryStore,type Snapshot} from './repository';
+import {z} from 'zod';import {setTimeout as sleep} from 'node:timers/promises';import {slug,variantId} from '../../../schemas/primitives';import type {Deployer,DeployRequest,Deployment} from '../interface';import {basePath,pagesRoot,type PagesConfig} from './config';import {collectBuild,revision,blobSha,sha256,hasNoindex,type Files} from './build';import {Conflict,type RepositoryStore,type Snapshot} from './repository';
 export const releaseSchema=z.object({schemaVersion:z.literal('1.0'),revision:z.string().regex(/^[a-f0-9]{64}$/),expiresAt:z.string().datetime(),client:slug,variant:variantId}).strict();
 export type Release=z.infer<typeof releaseSchema>;
 export const marker='factory-release.json';
@@ -8,10 +8,10 @@ export class GitHubPagesDeployer implements Deployer{
  constructor(private cfg:PagesConfig,private store:RepositoryStore,private publicFetch:typeof fetch=fetch,private clock:()=>Date=()=>new Date()){}
  private url(client:string,variant:string){return new URL(slug.parse(client)+'/'+variantId.parse(variant)+'/',pagesRoot(this.cfg)).href;}
  private async current(s:Snapshot,client:string,variant:string):Promise<Release|null>{const dir=prefix(client,variant),m=s.entries.find(e=>e.path===dir+marker);if(!m){if(s.entries.some(e=>e.path.startsWith(dir)))throw Error('Unmanaged destination directory; refusing overwrite');return null;}const value=releaseSchema.parse(JSON.parse((await this.store.read(m.sha)).toString('utf8')));if(value.client!==client||value.variant!==variant)throw Error('Release identity mismatch');return value;}
- private async wait(url:string,expected:Release|null){
+ private async wait(url:string,expected:Release|null,homeHash?:string){
  const deadline=Date.now()+this.cfg.waitTimeoutMs;
  do{try{const options:RequestInit={cache:'no-store',redirect:'error',signal:AbortSignal.timeout(Math.min(this.cfg.apiTimeoutMs,Math.max(100,deadline-Date.now())))};const query='?factory_check='+Date.now();const r=await this.publicFetch(url+marker+query,options);
- if(expected&&r.ok){const actual=releaseSchema.safeParse(await r.json());if(actual.success&&JSON.stringify(actual.data)===JSON.stringify(expected)){const page=await this.publicFetch(url+query,options);if(page.ok&&/noindex/i.test(await page.text()))return true;}}
+ if(expected&&r.ok){const actual=releaseSchema.safeParse(await r.json());if(actual.success&&JSON.stringify(actual.data)===JSON.stringify(expected)){const page=await this.publicFetch(url+query,options);if(page.ok){const bytes=Buffer.from(await page.arrayBuffer());if(hasNoindex(bytes.toString('utf8'))&&sha256(bytes)===homeHash)return true;}}}
  if(!expected&&r.status===404){const page=await this.publicFetch(url+query,options);if(page.status===404)return true;}
  }catch{/* publication/CDN not ready */}if(Date.now()<deadline)await sleep(Math.min(this.cfg.pollIntervalMs,Math.max(0,deadline-Date.now())));}while(Date.now()<deadline);return false;
  }
@@ -28,7 +28,7 @@ export class GitHubPagesDeployer implements Deployer{
  const stale=old.map(e=>e.path).filter(p=>!remote.has(p));const unchanged=!stale.length&&old.length===remote.size&&old.every(e=>remote.has(e.path)&&e.sha===blobSha(remote.get(e.path)!));
  try{committed=unchanged?snap.head:await this.store.commit(snap,remote,stale,'Publish '+c+'/'+v+' '+rev.slice(0,12));break;}catch(e){if(!(e instanceof Conflict)||i===this.cfg.conflictRetries)throw e;}
  }
- if(!expected||!committed)throw Error('Deployment commit missing');if(!await this.wait(url,expected))throw new PendingPublication(url,rev,committed);
+ if(!expected||!committed)throw Error('Deployment commit missing');if(!await this.wait(url,expected,sha256(files.get('index.html')!)))throw new PendingPublication(url,rev,committed);
  return {url,revision:rev};
  }
  async remove(client:string,variant:'a'|'b'|'c'){await this.removeOwned(client,variant,false);}
