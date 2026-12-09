@@ -1,2 +1,4 @@
 # Đề xuất sửa demo
 Đọc gói QC, kết quả qc-review.json và yêu cầu của người vận hành. Chỉ trả qc-patch.json theo patch-schema.json. Mỗi operation replace /sections/<chỉ số 0-based trong trang>, route và sectionId xác định đúng section trong recipe.json. value là toàn bộ section hợp lệ; giữ nguyên id, không thêm/bớt hoặc đổi thứ tự section. Chỉ dùng component, props, ảnh và liên kết thuộc catalog và manifest đã Export. Giữ dữ kiện khách hàng, không sửa source hoặc design tokens. Không viết HTML/CSS/JS. Nếu không thể sửa bằng linh kiện hiện có, báo thiếu linh kiện. Nhà máy sẽ kiểm tra và build bản thử, không tự xuất bản.
+
+Giữ nguyên logo chính và thứ tự banner đã xác nhận trong reference/brand-selection.json. Không bỏ ảnh thương hiệu để tăng điểm. Lỗi thiếu xác nhận logo hoặc file ảnh hỏng cần người vận hành xử lý ngoài JSON Patch.
