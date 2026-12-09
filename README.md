@@ -37,3 +37,6 @@ Use `npm run factory -- --input https://example.com --client demo --industry cor
 
 ## GĐ4 — GitHub Pages
 Separate public demo repository required. See docs/GD4-acceptance.md. `npm run hosting:setup` installs hosting template; configure Pages source GitHub Actions in target repo. `npm run deploy -- --client _example --variant a --confirm-public` builds and deploys without AI. `npm run factory ... --allow-api --publish --confirm-public` opts into hosting after T1–T3. `npm run cleanup -- --expired --confirm-public` removes expired managed demos. Noindex is not privacy. QC starts in GĐ5.
+
+## GĐ5 — Quality control
+`npm run qc -- --client demo --variant a` measures without AI (provisional). Add `--allow-api --repair` for vision and up to three JSON repair rounds. `factory` runs T5 before any publication. Reports in `clients/<slug>/reports/quality-<variant>.json` and per-round captures under `qc/`. Only passing fresh QC reports may publish customer demos; `_example` is reserved for synthetic hosting smoke. Older GĐ3 recipes require regenerated source mapping. See docs/GD5-acceptance.md.

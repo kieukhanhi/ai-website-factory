@@ -1,0 +1,7 @@
+import {z} from 'zod';
+const score=z.number().min(0).max(100);
+export const ratingsSchema=z.object({pairs:z.array(z.object({id:z.string().min(1),automatic:score,human:score}).strict()).min(5).max(200)}).strict().refine(v=>new Set(v.pairs.map(p=>p.id)).size===v.pairs.length,'Duplicate pair IDs');
+const mean=(x:number[])=>x.reduce((s,v)=>s+v,0)/x.length;
+function ranks(x:number[]){const sorted=x.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v),out=x.map(()=>0);for(let i=0;i<sorted.length;){let j=i+1;while(j<sorted.length&&sorted[j].v===sorted[i].v)j++;for(let k=i;k<j;k++)out[sorted[k].i]=(i+j+1)/2;i=j;}return out;}
+function pearson(a:number[],b:number[]){const ma=mean(a),mb=mean(b),aa=a.map(x=>x-ma),bb=b.map(x=>x-mb),d=Math.sqrt(aa.reduce((s,v)=>s+v*v,0)*bb.reduce((s,v)=>s+v*v,0));return d?aa.reduce((s,v,i)=>s+v*bb[i],0)/d:null;}
+export function calibrate(input:unknown,threshold=80){const {pairs}=ratingsSchema.parse(input),a=pairs.map(x=>x.automatic),h=pairs.map(x=>x.human);const errors=pairs.map(x=>x.automatic-x.human);return {count:pairs.length,threshold,pearson:pearson(a,h),spearman:pearson(ranks(a),ranks(h)),meanAbsoluteError:mean(errors.map(Math.abs)),meanBias:mean(errors),passAgreement:pairs.filter(p=>(p.automatic>=threshold)===(p.human>=threshold)).length/pairs.length,disagreements:pairs.filter(p=>(p.automatic>=threshold)!==(p.human>=threshold)),note:'Descriptive only; five pairs are a small sample. No automatic rubric changes.'};}
