@@ -1,0 +1,31 @@
+name: Public website acceptance (offline ChatGPT bridge)
+on:
+  push:
+    branches: ['feat/chatgpt-acceptance']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-public-inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm run check
+      - run: npx playwright install --only-shell chromium
+      - run: npm run thumbnails
+      - name: Real public inputs, test-only JSON, build and measure
+        run: npx --no-install tsx scripts/acceptance-public.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-acceptance-report
+          path: test-results/public-acceptance/
+          if-no-files-found: warn
+          retention-days: 7
