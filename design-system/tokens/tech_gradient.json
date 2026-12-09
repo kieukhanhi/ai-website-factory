@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "id": "tech_gradient",
+  "colors": {
+    "primary": "#4338CA",
+    "accent": "#6046C0",
+    "soft": "#EEF0FF",
+    "surface": "#FFFFFF",
+    "text": "#1F2147",
+    "muted": "#555B7C",
+    "border": "#DADCF0",
+    "background": "#FFFFFF"
+  },
+  "typography": {
+    "family": "Inter, Arial, sans-serif",
+    "headingWeight": 700,
+    "bodyWeight": 400
+  },
+  "layout": {
+    "container": 1180,
+    "sectionSpacing": 88,
+    "radius": 16
+  },
+  "shadow": "0 8px 24px rgba(0,0,0,.08)",
+  "image": {
+    "ratio": "720:500",
+    "fit": "cover"
+  },
+  "icon": {
+    "style": "outline"
+  }
+}

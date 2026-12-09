@@ -1,2 +1,2 @@
-# packages/composition
-GĐ3 only: recipe and matching not implemented.
+# T3
+URL: three configured preset choices; screenshot: one variant with per-section thumbnail comparison. All plans checked against registry, content and asset allowlists; missing types use configured fallback and flag backlog in client report. IDs unique across pages; routes /pNNN/ mapped from T1 IDs. Six types/eight variants inherited from GD1; six preset files. Placeholder text marked. For screenshots run npm run thumbnails before factory. No new customer-specific HTML/CSS. Match scores are model estimates, not QC.

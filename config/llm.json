@@ -1,0 +1,19 @@
+{
+  "provider": "openai",
+  "model": "gpt-5.4-mini",
+  "maxOutputTokens": 9000,
+  "timeoutMs": 120000,
+  "schemaRetries": 2,
+  "maxCalls": 300,
+  "maxImagesPerCall": 12,
+  "maxImageWidth": 1280,
+  "maxTextCharsPerPage": 40000,
+  "matchThreshold": 60,
+  "ratesPerMillion": {
+    "input": 0.75,
+    "cachedInput": 0.075,
+    "output": 4.5
+  },
+  "ratesModel": "gpt-5.4-mini",
+  "rateSource": "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+}

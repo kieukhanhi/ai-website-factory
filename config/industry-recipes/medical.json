@@ -1,0 +1,15 @@
+{
+  "presets": [
+    "medical_friendly",
+    "corporate_clean",
+    "minimal_editorial"
+  ],
+  "sections": [
+    "header",
+    "hero",
+    "services",
+    "about",
+    "contact",
+    "footer"
+  ]
+}

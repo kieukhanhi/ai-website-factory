@@ -1,0 +1,23 @@
+{
+  "hero": {
+    "withoutImage": "centered",
+    "withImage": "split-image",
+    "minImageWidth": 400
+  },
+  "services": {
+    "listAtOrBelow": 2,
+    "otherwise": "grid-3"
+  },
+  "fallback": {
+    "benefits": "services",
+    "process": "services",
+    "pricing": "services",
+    "team": "about",
+    "testimonials": "services",
+    "faq": "services",
+    "news": "services",
+    "cta": "hero",
+    "products": "services",
+    "unknown": "about"
+  }
+}

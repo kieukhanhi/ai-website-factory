@@ -1,2 +1,2 @@
-# packages/llm
-Interface only. No calls in GĐ1.
+# LLM interface
+One interface generateJson. OpenAI Responses API structured output schema generated from Zod; local schema and semantic check on every response; retry maximum twice with prompts/retry.md. No API key or requests in CI. Set OPENAI_API_KEY and optionally FACTORY_LLM_MODEL; price estimate only for configured ratesModel, other model usage is recorded with unknown cost. No fallback to mock in production. Input images resized, API store=false. Actual API billing and provider availability must be tested with user's key. HTTP failure stops. Call budget is not a guaranteed dollar ceiling.

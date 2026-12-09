@@ -1,0 +1,1 @@
+import {z} from 'zod';export const presetSchema=z.enum(['corporate_clean','medical_friendly','luxury_dark','fnb_warm','tech_gradient','minimal_editorial']);export type Preset=z.infer<typeof presetSchema>;

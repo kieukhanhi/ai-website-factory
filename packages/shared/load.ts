@@ -1,13 +1,14 @@
-import {readFileSync,existsSync} from 'node:fs';import {resolve} from 'node:path';import {fileURLToPath} from 'node:url';
-import {pageSchema} from '../../schemas/page.schema';import {tokensSchema} from '../../schemas/tokens.schema';import {slug,variantId} from '../../schemas/primitives';
-// Astro bundles this module into the output directory; do not infer root from bundled import.meta.url.
+import {readFileSync,existsSync,readdirSync} from 'node:fs';import {resolve} from 'node:path';import {fileURLToPath} from 'node:url';
+import {pageSchema,type Page} from '../../schemas/page.schema';import {tokensSchema} from '../../schemas/tokens.schema';import {slug,variantId} from '../../schemas/primitives';import {presetSchema,type Preset} from '../../schemas/preset.schema';
 export const root=process.env.FACTORY_ROOT ? resolve(process.env.FACTORY_ROOT) : fileURLToPath(new URL('../../',import.meta.url));
 const read=(p:string)=>JSON.parse(readFileSync(p,'utf8')) as unknown;
-export function loadPage(client:string,variant:string){
- const c=slug.parse(client),v=variantId.parse(variant);
- const p=pageSchema.parse(read(resolve(root,'clients',c,'variants',v,'page.json')));
- if(p.client!==c||p.variant!==v)throw new Error('Page identity does not match path');
- for(const s of p.sections){if('image' in s.props&&!existsSync(resolve(root,'apps/renderer/public',s.props.image.src)))throw new Error('Missing image: '+s.props.image.src);}
- return p;
+export function loadPages(client:string,variant:string):Page[]{
+ const c=slug.parse(client),v=variantId.parse(variant),dir=resolve(root,'clients',c,'variants',v);
+ const extra=resolve(dir,'pages');const files=[resolve(dir,'page.json'),...(existsSync(extra)?readdirSync(extra).filter(x=>/^p[0-9]{3}\.json$/.test(x)).sort().map(x=>resolve(extra,x)):[])];
+ const pages=files.map(file=>pageSchema.parse(read(file))),seen=new Set<string>(),ids=new Set<string>();
+ for(const p of pages){if(p.client!==c||p.variant!==v||p.preset!==pages[0].preset||seen.has(p.route))throw Error('Page identity, preset or route conflict');seen.add(p.route);
+ for(const s of p.sections){if(ids.has(s.id))throw Error('Duplicate section ID across routes');ids.add(s.id);if('image' in s.props){const src=s.props.image.src;if(!existsSync(resolve(root,'apps/renderer/public',src))&&!existsSync(resolve(dir,'public',src)))throw Error('Missing image: '+src);}}}
+ if(pages[0].route!=='/')throw Error('Homepage route required');return pages;
 }
-export const loadTokens=()=>tokensSchema.parse(read(resolve(root,'design-system/tokens/corporate_clean.json')));
+export function loadPage(client:string,variant:string){return loadPages(client,variant)[0];}
+export const loadTokens=(preset:Preset='corporate_clean')=>tokensSchema.parse(read(resolve(root,'design-system/tokens',presetSchema.parse(preset)+'.json')));

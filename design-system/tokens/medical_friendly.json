@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "id": "medical_friendly",
+  "colors": {
+    "primary": "#176B63",
+    "accent": "#087B70",
+    "soft": "#E6F5F1",
+    "surface": "#FFFFFF",
+    "text": "#173D39",
+    "muted": "#45635F",
+    "border": "#C6E4DA",
+    "background": "#FFFFFF"
+  },
+  "typography": {
+    "family": "Noto Sans, Arial, sans-serif",
+    "headingWeight": 700,
+    "bodyWeight": 400
+  },
+  "layout": {
+    "container": 1180,
+    "sectionSpacing": 72,
+    "radius": 24
+  },
+  "shadow": "0 8px 24px rgba(0,0,0,.08)",
+  "image": {
+    "ratio": "720:500",
+    "fit": "cover"
+  },
+  "icon": {
+    "style": "outline"
+  }
+}

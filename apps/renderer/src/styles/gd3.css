@@ -1,0 +1,6 @@
+/* Preset variants are reusable design system styles, not per-client CSS. */
+html[data-preset="luxury_dark"] .button{color:#171613}html[data-preset="luxury_dark"] .footer,html[data-preset="luxury_dark"] .footer p{color:#171613}
+html[data-preset="tech_gradient"] .hero{background:linear-gradient(120deg,#eef0ff,#e2e8ff);padding:clamp(20px,3vw,44px);border-radius:var(--radius)}
+html[data-preset="minimal_editorial"] .button,html[data-preset="minimal_editorial"] .number{border-radius:0}
+html[data-preset="medical_friendly"] .button{border-radius:999px}
+html[data-preset="fnb_warm"] .button{border-radius:var(--radius)}

@@ -1,0 +1,15 @@
+{
+  "presets": [
+    "fnb_warm",
+    "luxury_dark",
+    "minimal_editorial"
+  ],
+  "sections": [
+    "header",
+    "hero",
+    "about",
+    "services",
+    "contact",
+    "footer"
+  ]
+}

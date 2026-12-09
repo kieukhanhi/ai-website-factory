@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "id": "fnb_warm",
+  "colors": {
+    "primary": "#783D25",
+    "accent": "#9A4928",
+    "soft": "#F7EBDD",
+    "surface": "#FFFCF6",
+    "text": "#3C2920",
+    "muted": "#705345",
+    "border": "#E4D3C4",
+    "background": "#FFFCF6"
+  },
+  "typography": {
+    "family": "Be Vietnam Pro, Arial, sans-serif",
+    "headingWeight": 700,
+    "bodyWeight": 400
+  },
+  "layout": {
+    "container": 1180,
+    "sectionSpacing": 76,
+    "radius": 10
+  },
+  "shadow": "0 8px 24px rgba(0,0,0,.08)",
+  "image": {
+    "ratio": "720:500",
+    "fit": "cover"
+  },
+  "icon": {
+    "style": "outline"
+  }
+}

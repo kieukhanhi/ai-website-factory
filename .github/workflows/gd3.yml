@@ -1,0 +1,23 @@
+name: GD3 Analysis and Composition CI
+on:
+  push:
+    branches: ['feat/gd3-analysis-composition','main']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-pipeline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm run check
+      - run: npx playwright install --only-shell chromium
+      - run: npm run thumbnails
+      - run: npm run test:gd3
+      - run: npm run test:ingestion
