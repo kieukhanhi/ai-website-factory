@@ -1,0 +1,23 @@
+{
+  "maxPages": 15,
+  "timeoutMs": 45000,
+  "viewports": [
+    1440,
+    768,
+    390
+  ],
+  "viewportHeight": 900,
+  "settleMs": 800,
+  "maxScrollSteps": 35,
+  "maxHeight": 20000,
+  "maxImageBytes": 10000000,
+  "maxAssets": 250,
+  "maxAssetTotalBytes": 100000000,
+  "maxImagePixels": 40000000,
+  "maxLinks": 300,
+  "maxTextChars": 100000,
+  "maxSections": 80,
+  "maxRequests": 2500,
+  "maxRequestBytes": 20000000,
+  "proxyTimeoutMs": 30000
+}

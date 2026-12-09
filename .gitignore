@@ -14,3 +14,8 @@ clients/_example/builds/
 clients/_example/reports/
 clients/_example/history/
 design-system/thumbnails/*.png
+
+clients/_example/ingestion*/
+clients/_example/.ingestion.lock/
+.gd2-smoke/
+dependency-audit.json
