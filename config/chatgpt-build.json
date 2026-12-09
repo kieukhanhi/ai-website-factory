@@ -1,0 +1,5 @@
+{
+  "timeoutMs": 180000,
+  "maxBuildBytes": 150000000,
+  "maxFiles": 1500
+}
