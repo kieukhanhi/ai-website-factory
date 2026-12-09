@@ -1,0 +1,2 @@
+import {existsSync} from 'node:fs';import {join} from 'node:path';import {root} from '../packages/shared/load';import {startAdmin} from '../packages/admin/server';
+try{if(existsSync(join(root,'.env')))process.loadEnvFile(join(root,'.env'));const app=await startAdmin(root);console.log('AI Website Factory — Cổng tiếp nhận khách hàng: '+app.url);console.log('Mở URL trên trình duyệt. Không cần Apache/MySQL.');}catch(e){console.error(e);process.exitCode=1;}
