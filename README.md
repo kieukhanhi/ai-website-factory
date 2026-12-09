@@ -1,6 +1,6 @@
 # AI Website Factory — Cổng tiếp nhận khách hàng
 
-**Để sử dụng nhà máy qua giao diện:** `npm install`, `npx playwright install chromium`, `npm run admin`, mở http://127.0.0.1:4300. Nhập URL hoặc ảnh, thông tin khách hàng, chọn thu thập hoặc tạo demo bằng AI. Không cần Apache/MySQL. `npm run dev` vẫn là renderer website mẫu, không phải trang quản trị. Xem [hướng dẫn dashboard](packages/admin/README.md).
+**Để sử dụng nhà máy qua giao diện:** `npm install`, `npx playwright install chromium`, `npm run admin`, mở http://127.0.0.1:4300. Nhập URL hoặc ảnh và thông tin khách hàng. Mặc định ChatGPT Export/Import không cần API key. Bước 1 chỉ thu thập, kiểm tra và lưu dữ liệu, báo chờ Export; chưa sinh gói ZIP hay import JSON. OpenAI API vẫn là tùy chọn có xác nhận. Không cần Apache/MySQL. `npm run dev` vẫn là renderer website mẫu, không phải trang quản trị. Xem [hướng dẫn dashboard](packages/admin/README.md).
 
 # AI Website Factory — GĐ1 v0.1.0
 

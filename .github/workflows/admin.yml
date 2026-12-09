@@ -24,5 +24,7 @@ jobs:
         if: always()
         with:
           name: admin-dashboard-evidence
-          path: test-results/admin-dashboard.png
+          path: |
+            test-results/admin-dashboard.png
+            test-results/admin-chatgpt-default.png
           if-no-files-found: warn
