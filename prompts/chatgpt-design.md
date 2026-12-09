@@ -18,3 +18,6 @@ Chỉ trả về một file factory-design.json theo output-schema.json. Không 
 
 ## Ngữ cảnh banner (F01)
 Đọc placement, bannerScore và suggestedBannerIds nếu có. Chỉ đề xuất banner chính từ hero/slider thực tế; metadata (Open Graph/Twitter) và article không phải banner chính. Không tự chọn các ảnh này làm banner hoặc slide nếu chưa có xác nhận của người vận hành. Ảnh nội dung có thể dùng làm minh họa đúng ngữ cảnh, không coi mọi ảnh lớn là banner. Banner đã xác nhận vẫn ưu tiên tuyệt đối.
+
+## Liên kết ảnh với section (F02)
+Đọc sourceIds và sourceMapping của từng ảnh trong asset-catalog.json. sourceIds là ID section nguồn ở viewport phân tích; DOM là bằng chứng vị trí, manual là người vận hành xác nhận, unknown là chưa xác định. Ưu tiên ảnh có ít nhất một ID trùng item.sourceIds; không dùng ảnh đã biết thuộc section khác nếu có lựa chọn đúng. Logo/banner đã xác nhận vẫn ưu tiên tuyệt đối. Nếu không có ảnh phù hợp, dùng ảnh chưa xác định hoặc placeholder khi schema cho phép và gắn needsClientConfirm=true. Không suy diễn rằng liên kết DOM là phân loại nội dung chắc chắn.

@@ -6,13 +6,13 @@ import {sectionImages} from '../../schemas/section-images';
 import type {Page} from '../../schemas/page.schema';
 import {brandQcSchema,renderedImageSchema,type BrandQc} from '../../schemas/brand-qc.schema';
 import type {Capture} from '../quality-control/capture';
-import type {BrandExchange} from './brand-exchange';
+import {assetContextIssues,type BrandExchange} from './brand-exchange';
 import cfg from '../../config/brand-qc.json';
 import quality from '../../config/quality.json';
 const sha=(b:Buffer)=>createHash('sha256').update(b).digest('hex');
 /** Evidence-based check of rendered image instances and exact original asset bytes.
  * No model score may override a critical brand fault. */
-export async function auditBrand(buildDir:string,pages:Page[],captures:Capture[],brand:BrandExchange,inputType:'url'|'image',extraWidth?:number):Promise<BrandQc>{
+export async function auditBrand(buildDir:string,pages:Page[],captures:Capture[],brand:BrandExchange,inputType:'url'|'image',extraWidth?:number,mapping?:{route:string,sectionId:string,sourceIds:string[]}[]):Promise<BrandQc>{
  const selection=brand.selection,assets=new Map(selection.items.map(a=>['/'+a.src,a])),critical:string[]=[],warnings:string[]=[];
  const issue=(s:string)=>critical.push(s),logo=selection.logoId?'images/'+selection.logoId+'.webp':null;
  if(!logo){const message='Thương hiệu: chưa xác nhận logo chính trong kho tài nguyên';if(inputType==='url'&&cfg.requireConfirmedLogoForUrl)issue(message);else warnings.push(message);}
@@ -52,6 +52,7 @@ export async function auditBrand(buildDir:string,pages:Page[],captures:Capture[]
  }
  }
  }
+ if(mapping)for(const p of pages){const first=p.sections.find(s=>s.type==='hero')?.id;for(const s of p.sections){const ids=mapping.find(m=>m.route===p.route&&m.sectionId===s.id)?.sourceIds??[];for(const message of assetContextIssues(brand,s,ids,p.route,first))warnings.push(p.route+' '+s.id+': '+message);}}
  if(placeholderReferences)warnings.push('Còn '+placeholderReferences+' lượt hiển thị ảnh mẫu (tính theo trang/viewport); cần khách hàng xác nhận.');
  return brandQcSchema.parse({version:cfg.version,libraryRevision:selection.revision,logoConfirmed:!!logo,bannerCount:selection.bannerIds.length,captures:captures.length,references,realReferences,placeholderReferences,critical:[...new Set(critical)],warnings:[...new Set(warnings)]});
 }

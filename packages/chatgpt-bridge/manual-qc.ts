@@ -27,21 +27,21 @@ type StoredCapture={captures:Capture[],files:{name:string,sha256:string,bytes:nu
 async function loadCapture(root:string,s:QcSession){const p=folder(root,s.client,s.qcId),raw=await readFile(await safeFile(p,'captures.json'),'utf8');if(sha(raw)!==s.captureDigest)throw Error('QC capture changed');const saved=JSON.parse(raw) as StoredCapture;for(const f of saved.files){if(!/^[a-zA-Z0-9_-]+\.png$/.test(f.name))throw Error('Unsafe screenshot');const path=await safeFile(p,'shots/'+f.name);if((await stat(path)).size!==f.bytes||sha(await readFile(path))!==f.sha256)throw Error('QC screenshot changed');}
  const names=new Set(saved.files.map(f=>f.name));const path=(name:string)=>{if(!names.has(name))throw Error('Unknown QC screenshot');return join(p,'shots',name);};return saved.captures.map(c=>({...c,screenshot:path(c.screenshot),sections:c.sections.map(x=>({...x,crop:x.crop?path(x.crop):null}))}));}
 async function measure(root:string,b:BuildReport,variant:string,round=0,baseline?:QcSession,trialImport?:ImportReport):Promise<QcSession>{
- const v=variantId.parse(variant),recipe=await readRecipe(root,b,v);const qcId=sha(encode({version:2,buildId:b.buildId,variant:v,rubric,quality,brandPolicy})),parent=await ensureDir(join(base(root,b.client),'manual-qc')),p=folder(root,b.client,qcId);
+ const v=variantId.parse(variant),recipe=await readRecipe(root,b,v);const qcId=sha(encode({version:3,buildId:b.buildId,variant:v,rubric,quality,brandPolicy})),parent=await ensureDir(join(base(root,b.client),'manual-qc')),p=folder(root,b.client,qcId);
  try{const saved=await readQc(root,b.client,qcId);await loadCapture(root,saved);if(baseline&&saved.baselineId!==baseline.qcId)throw Error('QC baseline mismatch');return saved;}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}
  const stage=join(parent,'.stage-'+randomBytes(8).toString('hex'));await mkdir(stage);
  try{const cap=await capture(await previewFolder(root,b.client,b,v),recipe.pages,join(stage,'shots'),recipe.ctx.manifest.inputType==='image'?recipe.ctx.manifest.pages[0].analysisViewport:undefined);
  const captures=cap.map(c=>({...c,screenshot:basename(c.screenshot),sections:c.sections.map(x=>({...x,crop:x.crop?basename(x.crop):null}))}));const files=[];let total=0;
  for(const name of (await readdir(join(stage,'shots'))).sort()){const bytes=await readFile(join(stage,'shots',name));total+=bytes.length;if(total>100000000)throw Error('QC screenshots exceed 100 MB');files.push({name,sha256:sha(bytes),bytes:bytes.length});}
  const saved=encode({captures,files});await writeFile(join(stage,'captures.json'),saved);
- const brandQc=await auditBrand(await previewFolder(root,b.client,b,v),recipe.pages,cap,recipe.ctx.brand,recipe.ctx.manifest.inputType,recipe.ctx.manifest.inputType==='image'?recipe.ctx.manifest.pages[0].analysisViewport:undefined);
+ const brandQc=await auditBrand(await previewFolder(root,b.client,b,v),recipe.pages,cap,recipe.ctx.brand,recipe.ctx.manifest.inputType,recipe.ctx.manifest.inputType==='image'?recipe.ctx.manifest.pages[0].analysisViewport:undefined,recipe.candidate.mapping.filter(m=>m.variant===v));
  const local=withBrand(await score(recipe.candidate.siteSpec,cap,recipe.candidate.mapping,v,recipe.ingestion,{},recipe.ctx.manifest.pages[0].analysisViewport),brandQc);
  const s=qcSessionSchema.parse({schemaVersion:'1.0',client:b.client,buildId:b.buildId,variant:v,qcId,revision:b.revision,inputHash:b.inputHash,exportId:b.exportId,captureDigest:sha(saved),chainId:baseline?.chainId??qcId,local,brandQc,status:'provisional',round,baselineId:baseline?.qcId,build:b,trialImport,updatedAt:new Date().toISOString()});await writeFile(join(stage,'session.json'),encode(s));await rename(stage,p);return s;
  }finally{await rm(stage,{recursive:true,force:true});}
 }
 async function verifiedBrand(root:string,s:QcSession,r:Awaited<ReturnType<typeof readRecipe>>,cap:Capture[]){
- if(s.qcId!==sha(encode({version:2,buildId:s.buildId,variant:s.variant,rubric,quality,brandPolicy}))||!s.brandQc)throw Error('QC thương hiệu đã thay đổi; đo lại');
- const brand=await auditBrand(await previewFolder(root,s.client,s.build,s.variant),r.pages,cap,r.ctx.brand,r.ctx.manifest.inputType,r.ctx.manifest.inputType==='image'?r.ctx.manifest.pages[0].analysisViewport:undefined);
+ if(s.qcId!==sha(encode({version:3,buildId:s.buildId,variant:s.variant,rubric,quality,brandPolicy}))||!s.brandQc)throw Error('QC thương hiệu đã thay đổi; đo lại');
+ const brand=await auditBrand(await previewFolder(root,s.client,s.build,s.variant),r.pages,cap,r.ctx.brand,r.ctx.manifest.inputType,r.ctx.manifest.inputType==='image'?r.ctx.manifest.pages[0].analysisViewport:undefined,r.candidate.mapping.filter(m=>m.variant===s.variant));
  if(!isDeepStrictEqual(brand,s.brandQc))throw Error('Kết quả QC thương hiệu không còn hợp lệ; đo lại');
  return brand;
 }
@@ -83,7 +83,7 @@ export async function requireManualPublish(root:string,client:string,id:string,b
  const s=await readQc(root,client,id),current=await getBuildReport(root,client);
  if(!current||s.buildId!==buildId||current.buildId!==buildId||s.variant!==variant||!isDeepStrictEqual(current,s.build))throw Error('QC không thuộc bản build/ phương án hiện tại');
  const baseline=await assertCurrent(root,s);if(baseline.qcId!==s.qcId)throw Error('Bản thử chưa được duyệt');
- if(s.qcId!==sha(encode({version:2,buildId,variant,rubric,quality,brandPolicy})))throw Error('Rubric hoặc cấu hình QC đã thay đổi; đo lại');
+ if(s.qcId!==sha(encode({version:3,buildId,variant,rubric,quality,brandPolicy})))throw Error('Rubric hoặc cấu hình QC đã thay đổi; đo lại');
  if(s.status!=='passed'||!s.reviewed||s.reviewed.score<rubric.threshold||s.reviewed.critical.length)throw Error('QC phải đạt ngưỡng và không có lỗi nghiêm trọng');
  const r=await readRecipe(root,current,variant),cap=await loadCapture(root,s);
  const expectedWidths=[...new Set([...quality.viewports,...(r.ctx.manifest.inputType==='image'?[r.ctx.manifest.pages[0].analysisViewport]:[])])];
