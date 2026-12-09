@@ -1,5 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap');
 @import "tailwindcss";
+/* The reusable Astro component library is outside the renderer project root. */
+@source "../../../../design-system/components";
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--background);color:var(--text);font-family:var(--font);line-height:1.65;overflow-wrap:anywhere}
