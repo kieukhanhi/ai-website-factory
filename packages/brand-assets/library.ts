@@ -81,3 +81,15 @@ export async function mutateAssets(root:string,input:unknown){
  return (await context(root,p.client)).view();
  }finally{await rm(lock,{recursive:true,force:true});}
 }
+
+/** Snapshot for manual exchange. All image reads are pinned to this exact catalog and validated bytes. */
+export async function exchangeAssets(root:string,client:string){
+ const c=await context(root,client),v=c.view(),items=v.items.filter(x=>!x.excluded).map(x=>{
+ const a=c.assets.get(x.id)!.asset;return {id:x.id,src:'images/'+x.id+'.webp',thumbnail:'asset-thumbnails/'+x.id+'.png',width:x.width,height:x.height,bytes:x.bytes,sha256:a.sha256,category:x.category,origin:x.origin,pages:x.pages,name:x.name,alt:x.alt,source:x.source};
+ });
+ const available=new Set(items.map(x=>x.id));if(v.logoId&&!available.has(v.logoId)||v.bannerIds.some(id=>!available.has(id)))throw Error('Lựa chọn thương hiệu không hợp lệ');
+ const selection={revision:v.revision,logoId:v.logoId,bannerIds:v.bannerIds,suggestedLogoId:v.suggestedLogoId&&available.has(v.suggestedLogoId)?v.suggestedLogoId:null,items};
+ const read=async(id:string)=>{if(!available.has(id))throw Error('Ảnh đã loại hoặc không thuộc kho');const x=c.assets.get(id)!;const folder=x.origin==='crawl'?await checkedDir(join(c.ingestion,'assets')):await checkedDir(join(await checkedDir(c.folder),'uploads'));const b=await checkedFile(join(folder,x.asset.sha256+'.webp'),crawler.maxImageBytes);if(b.length!==x.asset.bytes||sha(b)!==x.asset.sha256)throw conflict('Ảnh đã thay đổi hoặc hỏng');return b;};
+ const assertCurrent=async()=>{if((await listAssets(root,client)).revision!==v.revision)throw conflict('Kho ảnh đã thay đổi. Hãy Export lại.');};
+ return {selection,read,assertCurrent};
+}
