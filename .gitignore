@@ -28,3 +28,7 @@ clients/_example/composition*/
 
 clients/_example/deployments/
 clients/_example/.deploy.lock/
+
+clients/_example/.qc.lock/
+clients/_example/qc*/
+clients/_example/variants/*/tokens.json

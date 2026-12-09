@@ -9,7 +9,7 @@ try{
  const base=values.base||'/';if(!/^\/(?:[A-Za-z0-9_-]+\/)*$/.test(base))throw Error('Invalid base path');
  const port=values.port||'4321';if(!/^\d{1,5}$/.test(port)||+port<1||+port>65535)throw Error('Invalid port');
  const dir=resolve(root,'clients',client,'reports');mkdirSync(dir,{recursive:true});report=resolve(dir,'factory.log');log('start',{cmd,variant});
- const page=loadPage(client,variant);loadTokens(page.preset);console.log('Validated '+client+'/'+variant);
+ const page=loadPage(client,variant);loadTokens(page.preset,client,variant);console.log('Validated '+client+'/'+variant);
  if(cmd==='validate'){log('success',{cmd});process.exit(0);}
  const isBuild=cmd==='build'||cmd==='stories';
  const target=cmd==='stories'?resolve(root,'.storybook-preview'):resolve(root,'clients',client,'builds',variant),out=isBuild?target+'.stage-'+process.pid:target;

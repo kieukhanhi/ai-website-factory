@@ -18,6 +18,7 @@ export async function compose(root:string,dir:string,stage:string,client:string,
  const recipe=recipes[spec.industry.toLowerCase()]||defaultRecipe;
  const matches=spec.inputType==='image'?await matchScreenshot(root,dir,spec,llm,cfg):[];
  const variants=spec.inputType==='image'?['a'] as const:['a','b','c'] as const;
+ const mapping:{variant:string,route:string,sectionId:string,sourceIds:string[]}[]=[];
  const flags:{variant:string,route:string,sectionId:string,sourceIds:string[],kind:string}[]=[],summary:{variant:string,preset:Preset,pages:number,sourceSections:number,matchedSections:number,matchPercent:number|null}[]=[];
  for(const [vi,variant] of variants.entries()){
  const preset=presetSchema.parse(recipe.presets[vi]);const out=join(stage,variant);await mkdir(join(out,'pages'),{recursive:true});await cp(join(root,'apps/renderer/public'),join(out,'public'),{recursive:true});
@@ -42,7 +43,7 @@ export async function compose(root:string,dir:string,stage:string,client:string,
  const plan=await llm.generateJson(await prompt(root,'compose-page',input),schema);
  const idMap=new Map<string,string>();for(const item of plan.sections){if(idMap.has(item.section.id))throw Error('Duplicate temporary section ID');idMap.set(item.section.id,'S'+next++);}
  const realText=normalized(p.content);
- const sections=plan.sections.map(item=>{const s=structuredClone(item.section),old=s.id;s.id=idMap.get(old)!;const props=s.props;
+ const sections=plan.sections.map(item=>{const s=structuredClone(item.section),old=s.id;s.id=idMap.get(old)!;mapping.push({variant,route:p.route,sectionId:s.id,sourceIds:item.sourceIds});const props=s.props;
  const links=[...('links' in props?props.links:[]),...('cta' in props?[props.cta]:[])];for(const link of links){if(link.href.startsWith('#'))link.href='#'+idMap.get(link.href.slice(1))!;}
  const values=Object.entries(props).filter(([k])=>!['image','links','cta'].includes(k)).flatMap(([,v])=>typeof v==='string'?[v]:Array.isArray(v)?v.flatMap(x=>Object.values(x).filter(y=>typeof y==='string') as string[]):[]);
  const unverified=spec.inputType==='image'||!item.sourceIds.length||values.some(x=>!realText.includes(normalized(x)))||('image' in props&&!assetMap.has(props.image.src));
@@ -55,5 +56,5 @@ export async function compose(root:string,dir:string,stage:string,client:string,
  }
  summary.push({variant,preset,pages:spec.pages.length,sourceSections:total,matchedSections:matched,matchPercent:total?Math.round(matched/total*10000)/100:null});
  }
- return {variants:summary,flags,matches,libraryTypes:[...new Set(registry.map(r=>r.type))],libraryVariants:registry.length};
+ return {variants:summary,flags,matches,mapping,libraryTypes:[...new Set(registry.map(r=>r.type))],libraryVariants:registry.length};
 }
