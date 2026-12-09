@@ -41,7 +41,7 @@ export async function startProxy(cfg:CrawlConfig,testOrigin?:string){
  try{budget();if(!['GET','HEAD'].includes(req.method||''))throw Error('Method blocked');
  const u=normalizeUrl(req.url||'');const dst=await target(u,testOrigin);
  if(u.protocol!=='http:')throw Error('HTTP proxy expected absolute HTTP URL');
- const headers={...req.headers,host:u.host};delete headers['proxy-authorization'];delete headers['proxy-connection'];
+ const headers:http.OutgoingHttpHeaders={...req.headers,host:u.host};delete headers['proxy-authorization'];delete headers['proxy-connection'];
  const out=http.request({hostname:dst.address,port:dst.port,path:u.pathname+u.search,method:req.method,headers,timeout:cfg.proxyTimeoutMs},r=>{
  let bytes=0;res.writeHead(r.statusCode||502,r.headers);
  r.on('data',chunk=>{bytes+=chunk.length;if(bytes>cfg.maxRequestBytes){r.destroy();res.destroy();}});r.pipe(res);
