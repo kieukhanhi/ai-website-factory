@@ -6,7 +6,7 @@ import type {AssetObservation,CrawlConfig} from '../../schemas/ingestion.schema'
 const hash=(b:Buffer|string)=>createHash('sha256').update(b).digest('hex');
 type Kind=AssetObservation['kind'];type Role=AssetObservation['role'];
 type Box=NonNullable<AssetObservation['bbox']>;
-export type Candidate={source:string,kind:Kind,role:Role,priority:number,alt:string,viewport?:number,bbox?:Box,payload?:string,shot?:string};
+export type Candidate={source:string,kind:Kind,role:Role,priority:number,placement?:AssetObservation['placement'],bannerScore?:number,alt:string,viewport?:number,bbox?:Box,payload?:string,shot?:string};
 type Raw=Omit<Candidate,'source'|'shot'|'viewport'> & {url:string};
 export type ImageResponse={body:Buffer,mime:string};
 const imageMime=/^image\/(?:png|jpeg|webp|gif|avif|bmp|tiff|svg\+xml)(?:;|$)/i;
@@ -24,15 +24,42 @@ export async function discoverAssets(page:Page,cfg:CrawlConfig,viewport:number,s
  const box=e=>{const b=e.getBoundingClientRect();return {x:Math.round(b.left+scrollX),y:Math.round(b.top+scrollY),width:Math.round(b.width),height:Math.round(b.height)};};
  const shown=e=>{const b=box(e),s=getComputedStyle(e);return b.width>0&&b.height>0&&b.y<height&&s.display!=='none'&&s.visibility!=='hidden'&&s.opacity!=='0';};
  const marker=e=>[e.id,e.getAttribute('class'),e.getAttribute('alt'),e.getAttribute('aria-label'),e.getAttribute('title'),e.getAttribute('src'),e.parentElement?.id,e.parentElement?.getAttribute('class')].filter(Boolean).join(' ').slice(0,2000);
- const info=(e,url)=>{const b=box(e),head=!!e.closest('header,[role=banner],.site-header,#header,.navbar'),foot=!!e.closest('footer,[role=contentinfo]'),m=marker(e)+' '+String(url||'').slice(0,400),slide=!!e.closest('.swiper-slide,.slick-slide,.carousel-item,[aria-roledescription=slide]'),hero=!!e.closest('.hero,.banner,.slider,.carousel,[class*=hero],[class*=banner]');
+ // A banner candidate requires evidence of an actual primary hero/slider region.
+ // Image size, file name, metadata and promotional article cards are not sufficient.
+ const contextMarker=e=>[e.id,e.getAttribute('class'),e.getAttribute('aria-roledescription')].filter(Boolean).join(' ').slice(0,1200);
+ const editorial=e=>!!e.closest('article,[role=article]')||((()=>{
+ for(let n=e;n&&n!==document.body;n=n.parentElement){
+ if(/(?:^|[\s_-])(?:news|article|post|story|card|teaser|related)(?:$|[\s_-])/i.test(contextMarker(n)))return true;
+ if(n.tagName==='MAIN')break;
+ }return false;})());
+ const primaryRegion=e=>{
+ for(let n=e;n&&n!==document.body;n=n.parentElement){
+ const m=contextMarker(n),b=box(n);
+ const slide=/\b(?:swiper|slick|carousel|slider|slide)(?:[-_\s]|$)/i.test(m);
+ const hero=/(?:^|[\s_-])(?:hero|banner|masthead|jumbotron)(?:$|[\s_-])/i.test(m);
+ if((hero||slide)&&b.y<=innerHeight*1.1&&b.width>=Math.min(280,innerWidth*.7)&&b.height>=100){
+ // Favor an explicit hero container, but allow a primary standalone slider.
+ return {root:n,slide:slide||!!e.closest('.swiper-slide,.slick-slide,.carousel-item,[aria-roledescription=slide]'),box:b};
+ }
+ }return null;
+ };
+ const info=(e,url)=>{const b=box(e),head=!!e.closest('header,[role=banner],.site-header,#header,.navbar'),foot=!!e.closest('footer,[role=contentinfo]'),m=marker(e)+' '+String(url||'').slice(0,400);
  const explicit=/\b(?:logo|logotype|site[-_ ]?identity|site[-_ ]?branding)\b|(?:^|[-_])logo(?:[-_.]|$)/i.test(m);
  const brand=/\b(?:brand|branding|navbar-brand)\b/i.test(m);
  const icon=/\b(?:icon|social|facebook|twitter|instagram|avatar|menu|search|cart)\b/i.test(m);
  let home=false;try{const a=e.closest('a[href]');if(a){const u=new URL(a.href);home=u.origin===location.origin&&u.pathname==='/';}}catch{}
- if(!icon&&(explicit||((head||foot)&&(brand||home)&&b.width>=32)))return {role:'logo',priority:explicit&&head?120:explicit?110:head?100:85};
- if((hero||slide)&&!icon||(!head&&!foot&&b.width>=320&&b.height>=100&&b.width/b.height>=1.5&&b.y<innerHeight*2))return {role:'banner',priority:80};
- if(icon||(b.width>0&&b.height>0&&b.width<=32&&b.height<=32))return {role:'icon',priority:10};
- return {role:'image',priority:50};
+ if(!icon&&(explicit||((head||foot)&&(brand||home)&&b.width>=32)))return {role:'logo',priority:explicit&&head?120:explicit?110:head?100:85,placement:head?'header':foot?'footer':'content'};
+ if(icon||(b.width>0&&b.height>0&&b.width<=32&&b.height<=32))return {role:'icon',priority:10,placement:head?'header':foot?'footer':'content'};
+ if(head||foot)return {role:'image',priority:50,placement:head?'header':'footer'};
+ if(editorial(e))return {role:'image',priority:50,placement:'article'};
+ const region=primaryRegion(e);
+ // Small decorative illustrations are not hero recommendations. Lazy slides
+ // may be horizontally offscreen but must have meaningful box dimensions.
+ if(region&&b.width>=Math.min(240,innerWidth*.6)&&b.height>=100&&b.y<=innerHeight*1.5){
+ const bannerScore=Math.max(60,Math.min(100,Math.round(100-20*Math.max(0,region.box.y)/innerHeight-10*(1-Math.min(1,b.width/innerWidth)))));
+ return {role:'banner',priority:70+Math.floor(bannerScore/10),placement:region.slide?'slider':'hero',bannerScore};
+ }
+ return {role:'image',priority:50,placement:'content'};
  };
  const add=(e,url,kind,payload)=>{if(!url&&!payload)return;if(found.length>=limit*8)return;let src=url||'';if(src&&!src.startsWith('data:')){try{const u=new URL(src,document.baseURI);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return;src=u.href;if(src.length>8192)return;}catch{return;}}
  const p=info(e,src),b=box(e),alt=clean(e.getAttribute('alt')||e.getAttribute('aria-label')||e.getAttribute('title'));if(src.startsWith('data:')){if(!/^data:image\/(?:png|jpeg|webp|gif|avif|bmp|tiff|svg\+xml)(?:;|,)/i.test(src))return;payload=src;src='';}
@@ -55,7 +82,7 @@ export async function discoverAssets(page:Page,cfg:CrawlConfig,viewport:number,s
  if(visible||slide){bg(e,getComputedStyle(e));if(visible){bg(e,getComputedStyle(e,'::before'));bg(e,getComputedStyle(e,'::after'));}lazy(e,['data-bg','data-background','data-background-image']);}
  }
  // Metadata candidates are lower priority, never selected as a logo merely because of a URL.
- for(const meta of document.querySelectorAll('meta[property="og:image"],meta[name="twitter:image"]')){const url=meta.content;if(url){const before=found.length;add(document.body,url,'metadata');if(found.length>before){const last=found.at(-1);last.role='banner';last.priority=65;last.bbox=undefined;}}}
+ for(const meta of document.querySelectorAll('meta[property="og:image"],meta[name="twitter:image"]')){const url=meta.content;if(url){const before=found.length;add(document.body,url,'metadata');if(found.length>before){const last=found.at(-1);last.role='image';last.priority=25;last.placement='metadata';last.bannerScore=undefined;last.bbox=undefined;}}}
  return found.sort((a,b)=>b.priority-a.priority).slice(0,limit);
  })`;
  const raw=await page.evaluate<Raw[]>(program+'('+JSON.stringify({limit:Math.min(cfg.maxAssets*4,2000),bytes:cfg.maxImageBytes,height:cfg.maxHeight})+')');

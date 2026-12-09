@@ -75,7 +75,7 @@ export async function crawl(input:string,out:string,cfg:CrawlConfig,testOrigin?:
  for(const url of responses.keys())if(!candidates.has(url)&&url.length<=8192&&candidates.size<3500)candidates.set(url,{source:url,kind:'network',role:'image',priority:20,alt:''});
  let retries=0;const logoCandidates:{id:string,priority:number}[]=[];
  for(const candidate of [...candidates.values()].sort((a,b)=>b.priority-a.priority)){
- const {source,kind,role,viewport,bbox,alt}=candidate;const obs:AssetObservation={source,kind,role,viewport,bbox,alt,status:'skipped'};
+ const {source,kind,role,placement,bannerScore,viewport,bbox,alt}=candidate;const obs:AssetObservation={source,kind,role,placement,bannerScore,viewport,bbox,alt,status:'skipped'};
  try{
  let asset=byUrl.get(source);let method:AssetObservation['method']='reused';
  if(!asset){if(assets.length>=cfg.maxAssets||totalBytes>=cfg.maxAssetTotalBytes)throw Error('Asset budget reached');

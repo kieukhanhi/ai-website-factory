@@ -58,10 +58,10 @@ try{
  if(ref){logoId=await upload('reference-logo.png','logo',ref.logo);banners=[await upload('reference-banner.png','banner',ref.banner)];await upload('reference-studio.png','company',ref.photo);}
  else {
  // This is a test-only selection of crawler candidates, not proof of human/customer approval.
- banners=v0.items.filter(a=>a.category==='banner'&&a.id!==logoId&&a.width>=400&&a.height>=100).sort((a,b)=>b.width*b.height-a.width*a.height).slice(0,2).map(a=>a.id);
+ banners=v0.suggestedBannerIds.slice(0,2);
  }
  if(logoId)await mutate({type:'logo',id:logoId});if(banners.length)await mutate({type:'banners',ids:banners});
- const lib=await listAssets(root,client);report.selection={method:ref?'known synthetic source assets':'test-only crawler suggestion and up to two largest banner candidates; human verification outstanding',logoId:lib.logoId,bannerIds:lib.bannerIds,logo:lib.items.find(a=>a.id===lib.logoId),banners:lib.items.filter(a=>lib.bannerIds.includes(a.id)),uploads:lib.items.filter(a=>a.origin==='upload').length};
+ const lib=await listAssets(root,client);report.selection={method:ref?'known synthetic source assets':'test-only crawler suggestion and up to two context-ranked homepage hero/slider candidates; human verification outstanding',logoId:lib.logoId,bannerIds:lib.bannerIds,logo:lib.items.find(a=>a.id===lib.logoId),banners:lib.items.filter(a=>lib.bannerIds.includes(a.id)),uploads:lib.items.filter(a=>a.origin==='upload').length};
  for(const id of [lib.logoId,...lib.bannerIds].filter((x):x is string=>!!x)){await sharp(await assetImage(root,client,id,false)).resize({width:480,height:300,fit:'inside',withoutEnlargement:true}).png().toFile(join(out,id+'.png'));}
  phase='export';const customer:Customer={client,name:t.name,industry:t.industry,inputHash:m.input.hash},exp=await createExport(root,customer),bundle=await readBundle(root,client,exp.exportId),ctx=await verifyExport(root,client,exp.exportId,customer.inputHash);
  report.export={id:exp.exportId,files:exp.files,bytes:exp.bytes,thumbnails:bundle.manifest.files.filter(x=>x.path.startsWith('asset-thumbnails/')).length,verified:true};await copyFile(join(bundle.folder,'bundle.zip'),join(out,'chatgpt-export.zip'));await save();

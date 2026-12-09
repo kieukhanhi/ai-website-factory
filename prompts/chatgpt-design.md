@@ -15,3 +15,6 @@ Chỉ trả về một file factory-design.json theo output-schema.json. Không 
 - Nếu bannerIds không rỗng, Hero đầu tiên của trang chủ phải dùng đúng toàn bộ ảnh đã chọn theo thứ tự. Một banner: hero-centered có image hoặc hero-split-image với imageFit=contain; từ hai banner: hero-slider, slides[].image lần lượt đúng bannerIds. Quy tắc lựa chọn đã xác nhận này ưu tiên hơn heroExpected và minImageWidth. Không dùng ảnh thay thế. Với Hero khác, giữ quy tắc thông thường.
 - Các ảnh upload được phép ở mọi trang, các ảnh đã xác nhận logo/banner cũng được phép toàn site; ảnh crawl khác chỉ thuộc trang được liệt kê. Chọn image trong items cho dịch vụ/sản phẩm theo nhóm. Không dùng ảnh thumbnail làm src; src luôn là images/<id>.webp.
 - Giữ đầy đủ sourceIds, thứ tự ảnh tham chiếu, đúng schema và nội dung thật. Nếu không có ảnh đúng nội dung, gắn needsClientConfirm và không bịa dữ kiện. Không tạo mã HTML/CSS/JS.
+
+## Ngữ cảnh banner (F01)
+Đọc placement, bannerScore và suggestedBannerIds nếu có. Chỉ đề xuất banner chính từ hero/slider thực tế; metadata (Open Graph/Twitter) và article không phải banner chính. Không tự chọn các ảnh này làm banner hoặc slide nếu chưa có xác nhận của người vận hành. Ảnh nội dung có thể dùng làm minh họa đúng ngữ cảnh, không coi mọi ảnh lớn là banner. Banner đã xác nhận vẫn ưu tiên tuyệt đối.
