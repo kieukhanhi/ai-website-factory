@@ -46,4 +46,6 @@ jobs:
             test-results/operator-*.png
             test-results/manual-qc-*.png
             test-results/manual-publish-*.png
+            test-results/brand-assets-fixture.json
+            test-results/brand-logo-fixture.webp
           if-no-files-found: warn

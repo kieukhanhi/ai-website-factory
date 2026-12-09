@@ -72,16 +72,24 @@ export async function vectorPng(browser:Browser,body:Buffer,cfg:CrawlConfig):Pro
  const context=await browser.newContext({offline:true,serviceWorkers:'block',javaScriptEnabled:false,viewport:{width:800,height:600}});
  try{await context.route('**/*',r=>r.abort());const p=await context.newPage();const url='data:image/svg+xml;base64,'+body.toString('base64');
  await p.setContent('<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'"><style>html,body{margin:0;background:transparent}img{display:block}</style><img src="'+url+'">',{waitUntil:'load',timeout:Math.min(cfg.timeoutMs,5000)});
- const img=p.locator('img'),size=await img.evaluate(e=>({w:e.naturalWidth,h:e.naturalHeight}));if(!size.w||!size.h)throw Error('SVG could not be decoded');
+ const img=p.locator('img'),size=await img.evaluate(e=>({w:(e as HTMLImageElement).naturalWidth,h:(e as HTMLImageElement).naturalHeight}));if(!size.w||!size.h)throw Error('SVG could not be decoded');
  const scale=Math.min(2,4096/Math.max(size.w,size.h),Math.sqrt(cfg.maxImagePixels/(size.w*size.h)));const w=Math.max(1,Math.round(size.w*scale)),h=Math.max(1,Math.round(size.h*scale));
- await p.setViewportSize({width:w,height:h});await img.evaluate((e,s)=>{e.style.width=s.w+'px';e.style.height=s.h+'px';},{w,h});const png=await img.screenshot({omitBackground:true,timeout:Math.min(cfg.timeoutMs,5000)});
+ await p.setViewportSize({width:w,height:h});await img.evaluate((e,s)=>{(e as HTMLImageElement).style.width=s.w+'px';(e as HTMLImageElement).style.height=s.h+'px';},{w,h});const png=await img.screenshot({omitBackground:true,timeout:Math.min(cfg.timeoutMs,5000)});
  const stats=await sharp(png).stats();if(stats.channels.length===4&&stats.channels[3].max===0)throw Error('SVG raster is transparent/empty');return png;
  }finally{await context.close();}
+}
+function isRasterBytes(b:Buffer){
+ return b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||
+ (b[0]===255&&b[1]===216&&b[2]===255)||
+ /^GIF8[79]a$/.test(b.subarray(0,6).toString('ascii'))||
+ (b.subarray(0,4).toString('ascii')==='RIFF'&&b.subarray(8,12).toString('ascii')==='WEBP')||
+ (b.subarray(4,8).toString('ascii')==='ftyp'&&/^(avif|avis|heic|heix|mif1|msf1)$/.test(b.subarray(8,12).toString('ascii')))||
+ b.subarray(0,2).toString('ascii')==='BM'||b.subarray(0,4).equals(Buffer.from([73,73,42,0]))||b.subarray(0,4).equals(Buffer.from([77,77,0,42]));
 }
 export async function normalizeAsset(browser:Browser,response:ImageResponse,cfg:CrawlConfig,role:Role){
  const vector=response.mime==='image/svg+xml';const raw=vector?await vectorPng(browser,response.body,cfg):response.body;
  // Reject disguised SVG/PDF or unknown raster formats before conversion.
- const raster=sharp(raw,{limitInputPixels:cfg.maxImagePixels,failOn:'error'});const m=await raster.metadata();if(!['png','jpeg','webp','gif','heif','tiff','bmp'].includes(m.format||''))throw Error('Unsupported raster image');
+ if(!isRasterBytes(raw))throw Error('Unsupported raster signature');const raster=sharp(raw,{limitInputPixels:cfg.maxImagePixels,failOn:'error'});const m=await raster.metadata();if(!['png','jpeg','webp','gif','heif','tiff','bmp'].includes(m.format||''))throw Error('Unsupported raster image');
  return {bytes:await raster.rotate().webp(vector||role==='logo'?{lossless:true}:{quality:85}).toBuffer(),method:vector?'svg-raster' as const:'raster' as const};
 }
 export async function renderedCrop(candidate:Candidate,cfg:CrawlConfig){
