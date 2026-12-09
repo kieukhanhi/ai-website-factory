@@ -34,7 +34,7 @@ async function measure(root:string,b:BuildReport,variant:string,round=0,baseline
  const captures=cap.map(c=>({...c,screenshot:basename(c.screenshot),sections:c.sections.map(x=>({...x,crop:x.crop?basename(x.crop):null}))}));const files=[];let total=0;
  for(const name of (await readdir(join(stage,'shots'))).sort()){const bytes=await readFile(join(stage,'shots',name));total+=bytes.length;if(total>100000000)throw Error('QC screenshots exceed 100 MB');files.push({name,sha256:sha(bytes),bytes:bytes.length});}
  const saved=encode({captures,files});await writeFile(join(stage,'captures.json'),saved);
- const brandQc=await auditBrand(await previewFolder(root,b.client,b,v),recipe.pages,cap,recipe.ctx.brand,recipe.ctx.manifest.inputType,recipe.ctx.manifest.inputType==='image'?recipe.ctx.manifest.pages[0].analysisViewport:undefined);
+ const brandQc=await auditBrand(await previewFolder(root,b.client,b,v),recipe.pages,cap,recipe.ctx.brand,recipe.ctx.manifest.inputType,recipe.ctx.manifest.inputType==='image'?recipe.ctx.manifest.pages[0].analysisViewport:undefined,recipe.candidate.mapping.filter(m=>m.variant===v));
  const local=withBrand(await score(recipe.candidate.siteSpec,cap,recipe.candidate.mapping,v,recipe.ingestion,{},recipe.ctx.manifest.pages[0].analysisViewport),brandQc);
  const s=qcSessionSchema.parse({schemaVersion:'1.0',client:b.client,buildId:b.buildId,variant:v,qcId,revision:b.revision,inputHash:b.inputHash,exportId:b.exportId,captureDigest:sha(saved),chainId:baseline?.chainId??qcId,local,brandQc,status:'provisional',round,baselineId:baseline?.qcId,build:b,trialImport,updatedAt:new Date().toISOString()});await writeFile(join(stage,'session.json'),encode(s));await rename(stage,p);return s;
  }finally{await rm(stage,{recursive:true,force:true});}
