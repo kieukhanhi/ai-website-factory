@@ -7,8 +7,8 @@ const recipes={corporate:defaultRecipe,medical,restaurant,technology,other:defau
 const sha=(b:Buffer|string)=>createHash('sha256').update(b).digest('hex');
 const encode=(v:unknown)=>Buffer.from(JSON.stringify(v,null,2)+'\n');
 const pageId=/^p[0-9]{3}$/;const sourceId=/^[A-Za-z0-9_-]{1,100}$/;const assetId=/^asset-[a-f0-9]{20}$/;
-function redactText(s:string){for(const key of [process.env.OPENAI_API_KEY,process.env.FACTORY_GITHUB_TOKEN])if(key)s=s.split(key).join('[REDACTED]');return s.replace(/\b(?:sk-[A-Za-z0-9_-]{12,}|github_pat_[A-Za-z0-9_]{12,}|ghp_[A-Za-z0-9]{12,})\b/g,'[REDACTED]');}
-const redactJson=(v:unknown):unknown=>typeof v==='string'?redactText(v):Array.isArray(v)?v.map(redactJson):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,redactJson(x)])):v;
+export function redactText(s:string){for(const key of [process.env.OPENAI_API_KEY,process.env.FACTORY_GITHUB_TOKEN])if(key)s=s.split(key).join('[REDACTED]');return s.replace(/\b(?:sk-[A-Za-z0-9_-]{12,}|github_pat_[A-Za-z0-9_]{12,}|ghp_[A-Za-z0-9]{12,})\b/g,'[REDACTED]');}
+export const redactJson=(v:unknown):unknown=>typeof v==='string'?redactText(v):Array.isArray(v)?v.map(redactJson):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,redactJson(x)])):v;
 async function checkedDir(parent:string,name:string){const path=join(parent,name);await mkdir(path,{recursive:true});const s=await lstat(path);if(!s.isDirectory()||s.isSymbolicLink())throw Error('Unsafe export directory');return path;}
 async function boundedRead(dir:string,path:string,limit:number){const f=await safeFile(dir,path);if((await stat(f)).size>limit)throw Error('Export file exceeds size limit: '+path);return readFile(f);}
 async function png(dir:string,path:string){if(!/\.png$/i.test(path))throw Error('Only PNG screenshots allowed');const b=await boundedRead(dir,path,cfg.maxImageBytes);if(!b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))throw Error('Invalid PNG '+path);const meta=await sharp(b,{limitInputPixels:40000000}).metadata();if(meta.format!=='png')throw Error('Invalid screenshot '+path);return b;}
