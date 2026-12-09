@@ -45,7 +45,7 @@ let phase='ingestion';
 try{
  const ref=target==='image'?await reference():undefined;
  const cfg=crawlerConfigSchema.parse({...cfgRaw,maxPages:1,maxScrollSteps:20,timeoutMs:30000});
- const ing=await ingest({root,client,input:ref?.path||t.url,config:cfg,refresh:true});const m=ing.manifest;
+ let ing:Awaited<ReturnType<typeof ingest>>;try{ing=await ingest({root,client,input:ref?.path||t.url,config:cfg,refresh:true});}catch(e){if(target==='image'||!String(e).includes('Full-page screenshot exceeds configured image limits'))throw e;report.initialIngestionFailure=String(e);report.retryConfig={maxHeight:30000,maxImagePixels:80000000};await save();ing=await ingest({root,client,input:t.url,config:crawlerConfigSchema.parse({...cfg,maxHeight:30000,maxImagePixels:80000000}),refresh:true});}const m=ing.manifest;
  const sections=sectionsSchema.parse(JSON.parse(await readFile(join(ing.directory,'sections.json'),'utf8')));
  const v0=await listAssets(root,client);
  const observations=m.pages.flatMap(p=>p.assetObservations??[]);
