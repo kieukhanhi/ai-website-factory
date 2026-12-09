@@ -1,7 +1,7 @@
 name: Intake Dashboard CI
 on:
   push:
-    branches: ['feat/intake-dashboard','feat/chatgpt-export','feat/chatgpt-import','main']
+    branches: ['feat/intake-dashboard','feat/chatgpt-export','feat/chatgpt-import','feat/chatgpt-renderer','main']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -23,6 +23,7 @@ jobs:
       - run: npm run thumbnails
       - run: npm run test:export
       - run: npm run test:import
+      - run: npm run test:manual-build
       - name: Verify standard ZIP interoperability
         run: python -m zipfile -t test-results/chatgpt-export-fixture.zip
       - uses: actions/upload-artifact@v4
@@ -36,4 +37,5 @@ jobs:
             test-results/chatgpt-export-fixture.zip
             test-results/admin-chatgpt-import.png
             test-results/factory-design-fixture.json
+            test-results/manual-build-*.png
           if-no-files-found: warn
