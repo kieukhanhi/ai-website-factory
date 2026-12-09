@@ -1,1 +1,1 @@
-export const story=(id:string)=>({render:()=>{const frame=document.createElement('iframe');frame.src='./factory-preview/__stories/'+id+'/';frame.title=id;frame.style.cssText='border:0;width:100%;height:75vh';return frame;}});
+export const story=(id:string)=>({render:()=>{const frame=document.createElement('iframe');frame.src='./factory-preview/component-preview/'+id+'/';frame.title=id;frame.style.cssText='border:0;width:100%;height:75vh';return frame;}});
