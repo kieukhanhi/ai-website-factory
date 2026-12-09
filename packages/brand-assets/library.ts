@@ -41,7 +41,11 @@ async function context(root:string,client:string){
  // Explicit brand choices must be reconfirmed after a changed source snapshot.
  const normalized=libraryStateSchema.parse({...initial,sourceDigest,logoId:changed?null:initial.logoId&&valid(initial.logoId)?initial.logoId:null,bannerIds:changed?[]:initial.bannerIds.filter(valid),overrides:initial.overrides.filter(x=>valid(x.id))});
  const view=()=>{const overrides=new Map(normalized.overrides.map(o=>[o.id,o]));const items=[...assets.values()].map(x=>{const o=overrides.get(x.asset.id);return {id:x.asset.id,name:x.name,origin:x.origin,category:o?.category??x.category,excluded:o?.excluded??false,width:x.asset.width,height:x.asset.height,bytes:x.asset.bytes,source:x.origin==='crawl'?displaySource(x.asset.source):'Tải lên thủ công',pages:x.pages,alt:x.alt,...(x.placement?{placement:x.placement}:{}),...(x.bannerScore!==undefined?{bannerScore:x.bannerScore}:{})};});
- const suggestedBannerIds=items.filter(x=>!x.excluded&&x.category==='banner'&&x.id!==normalized.logoId&&x.id!==brand.logoAssetId&&(assets.get(x.id)?.homeBannerScore??0)>0).sort((a,b)=>(assets.get(b.id)!.homeBannerScore??0)-(assets.get(a.id)!.homeBannerScore??0)||a.id.localeCompare(b.id)).map(x=>x.id).slice(0,12);
+ const ranked=items.filter(x=>!x.excluded&&x.category==='banner'&&x.id!==normalized.logoId&&x.id!==brand.logoAssetId&&(assets.get(x.id)?.homeBannerScore??0)>0).sort((a,b)=>(assets.get(b.id)!.homeBannerScore??0)-(assets.get(a.id)!.homeBannerScore??0)||b.width*b.height-a.width*a.height||a.id.localeCompare(b.id));
+ // Query-driven responsive image variants of the same source path are one
+ // suggestion, not multiple slides. Keep every original asset selectable.
+ const seenSources=new Set<string>(),suggestedBannerIds:string[]=[];
+ for(const x of ranked){const key=x.source;if(seenSources.has(key))continue;seenSources.add(key);suggestedBannerIds.push(x.id);if(suggestedBannerIds.length>=12)break;}
  return {client:c,suggestedBannerIds,revision:sha(encode(normalized)),sourceChanged:changed,sourceDigest,logoId:normalized.logoId,bannerIds:normalized.bannerIds, suggestedLogoId:brand.logoAssetId&&valid(brand.logoAssetId)?brand.logoAssetId:null,items,skipped,warnings:brand.warnings??[],colors:brand.colors,fonts:brand.fonts,engineVersion:manifest.engineVersion};};
  return {base,ingestion,folder,file,normalized,assets,view};
 }
